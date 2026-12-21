@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>시작하기 · 팀 에이전트 플랫폼 만들기</title>
+  <style>
+    :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #19352e; background: #f6f8f5; line-height: 1.65; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: #175f49; text-underline-offset: 3px; }
+    a:hover { color: #0b3f30; }
+    button, textarea { font: inherit; }
+    :focus-visible { outline: 3px solid #d49122; outline-offset: 3px; }
+    .skip { position: absolute; top: -60px; left: 16px; z-index: 5; padding: 10px 14px; background: #fff; border: 2px solid #175f49; }
+    .skip:focus { top: 12px; }
+    .hero { background: linear-gradient(125deg, #153e31, #226c50); color: #fff; padding: 42px 24px 36px; }
+    .hero-inner, .nav-inner, main, .footer-inner { max-width: 1020px; margin: auto; }
+    .eyebrow { margin: 0 0 8px; color: #c9edda; font-size: 15px; font-weight: 700; letter-spacing: .03em; }
+    h1 { font-size: clamp(29px, 4.2vw, 45px); line-height: 1.2; letter-spacing: -.045em; margin: 0; }
+    .hero p:last-child { max-width: 760px; font-size: 19px; margin: 15px 0 0; }
+    nav { background: #e7efe9; border-bottom: 1px solid #c8d9ce; }
+    .nav-inner { display: flex; gap: 7px 18px; flex-wrap: wrap; padding: 13px 24px; }
+    .nav-inner a { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    main { padding: 28px 24px 64px; }
+    .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0; margin: 0 0 34px; list-style: none; }
+    .summary li { border: 1px solid #c9d9cd; background: #fff; border-radius: 12px; padding: 16px; font-weight: 700; }
+    .summary span { display: block; color: #456b5a; font-size: 13px; font-weight: 600; }
+    section.step { padding: 25px 0 31px; border-top: 1px solid #ceddd1; scroll-margin-top: 15px; }
+    .flow-figure { margin: 24px 0; }
+    .flow-figure img { display: block; width: 100%; height: auto; border-radius: 12px; }
+    .flow-figure figcaption { margin-top: 10px; line-height: 1.6; color: #38584b; }
+    h2 { font-size: clamp(23px, 3vw, 29px); line-height: 1.35; letter-spacing: -.025em; margin: 0 0 13px; }
+    h3 { font-size: 19px; line-height: 1.35; margin: 22px 0 8px; }
+    h4 { font-size: 16px; line-height: 1.4; margin: 18px 0 6px; }
+    p { margin: 10px 0; }
+    ol, ul { padding-left: 1.4em; }
+    li { margin: 7px 0; }
+    .lead { font-size: 18px; max-width: 820px; }
+    .callout { background: #e8f1ea; border-left: 4px solid #327255; border-radius: 0 10px 10px 0; padding: 15px 19px; margin: 18px 0; }
+    .callout p:first-child { margin-top: 0; }
+    .callout p:last-child { margin-bottom: 0; }
+    .quiet { color: #4d655a; font-size: 15px; }
+    .file-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+    .file-list a { display: block; background: #fff; border: 1px solid #cbd9ce; border-radius: 11px; padding: 14px 17px; font-weight: 700; overflow-wrap: anywhere; }
+    .file-list small { display: block; color: #537163; font-weight: 400; margin-top: 3px; }
+    .prompt-card { background: #fff; border: 1px solid #c2d4c6; border-radius: 13px; padding: 20px; margin: 18px 0; }
+    .prompt-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
+    .prompt-head strong { font-size: 16px; }
+    button { border: 0; border-radius: 8px; padding: 9px 15px; color: #fff; background: #19634a; font-weight: 700; cursor: pointer; flex: none; }
+    button:hover { background: #104a37; }
+    textarea { width: 100%; display: block; resize: vertical; border: 1px solid #aabeb0; border-radius: 8px; padding: 13px 15px; background: #fbfcfa; color: #243b30; font-size: 16px; line-height: 1.55; }
+    .copy-status { min-height: 1.5em; margin: 7px 0 0; color: #175f49; font-size: 14px; }
+    .checklist { background: #fff; border: 1px solid #cbd9ce; border-radius: 12px; padding: 14px 22px; }
+    .checklist li { padding-left: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .panel { background: #fff; border: 1px solid #cbd9ce; border-radius: 12px; padding: 16px 20px; }
+    .panel h3 { margin-top: 0; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; background: #fff; min-width: 620px; }
+    th, td { border: 1px solid #cbd9ce; text-align: left; vertical-align: top; padding: 10px 12px; }
+    th { background: #e7efe9; }
+    code { padding: 1px 4px; background: #ecf2ed; border-radius: 4px; overflow-wrap: anywhere; }
+    footer { background: #e7efe9; border-top: 1px solid #c8d9ce; padding: 24px; font-size: 14px; }
+    footer p { margin: 5px 0; }
+    @media (max-width: 730px) { .summary, .file-list, .grid { grid-template-columns: 1fr; } .prompt-head { align-items: flex-start; flex-direction: column; } .hero { padding-top: 34px; } main { padding: 23px 18px 48px; } .nav-inner { padding: 12px 18px; } }
+    @media print { nav, button, .copy-status { display: none; } .hero { color: #19352e; background: none; padding: 10px 0; } .eyebrow { color: #19352e; } main { padding: 0; } section.step { break-inside: avoid; } .prompt-card { break-inside: avoid; } textarea { height: auto; border: none; background: none; padding: 0; } }
+
+    /* GIST 공통 실습 안내: 4주차와 같은 좌측 목차 및 카드 구성 */
+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+    :root { background: #f5f8fa; color: #183246; line-height: 1.75; }
+    body { font-size: 17px; word-break: keep-all; }
+    a { color: #087f86; }
+    a:hover { color: #065e64; }
+    .hero { background: none; color: #183246; padding: 56px 30px 24px; max-width: 1180px; margin: auto; }
+    .hero-inner, .footer-inner { max-width: none; }
+    .eyebrow { color: #087f86; font-size: 13px; letter-spacing: .08em; font-weight: 800; }
+    h1 { font-size: clamp(32px, 4vw, 44px); margin: 14px 0; }
+    h2 { font-size: 28px; margin: 8px 0 20px; line-height: 1.4; }
+    .course-layout { display: grid; grid-template-columns: 215px minmax(0, 1fr); gap: 30px; max-width: 1180px; margin: auto; padding: 6px 30px 40px; }
+    nav { position: sticky; top: 20px; align-self: start; background: none; border: 0; max-height: calc(100vh - 40px); overflow-y: auto; }
+    .nav-inner { display: block; padding: 0; }
+    .nav-title { display: block; margin: 0 0 12px; font-size: 16px; }
+    .nav-inner a { display: block; padding: 8px 10px; font-size: 14px; line-height: 1.55; font-weight: 400; text-decoration: none; border-left: 2px solid #dbe5eb; white-space: normal; }
+    .nav-inner a:hover, .nav-inner a[aria-current="step"] { background: #e8f3f4; border-color: #087f86; color: #065e64; }
+    .nav-inner a[aria-current="step"] { font-weight: 700; }
+    main { min-width: 0; max-width: none; margin: 0; padding: 0; }
+    section.step { background: white; padding: 32px; border: 1px solid #dbe5eb; border-radius: 16px; margin-bottom: 24px; scroll-margin-top: 24px; }
+    .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .summary li, .file-list a, .prompt-card, .checklist, .panel { border-color: #dbe5eb; }
+    .summary span, .quiet, .file-list small, .flow-figure figcaption { color: #536b7b; }
+    .callout { border-color: #087f86; background: #eef7f7; }
+    button { background: #087f86; font-size: 14px; }
+    button:hover { background: #065e64; }
+    textarea { background: white; color: #183246; border-color: #cedce3; font: 15px/1.7 ui-monospace, Consolas, monospace; }
+    .copy-status { color: #087f86; }
+    code, th { background: #eef3f5; }
+    th, td { border-color: #dbe5eb; }
+    footer { max-width: 1180px; margin: auto; padding: 0 30px 30px; background: none; color: #536b7b; border: 0; }
+    @media (max-width: 800px) {
+      .hero { padding: 30px 18px 18px; }
+      .course-layout { display: block; padding: 0 18px 24px; }
+      nav { position: static; max-height: none; overflow: visible; margin-bottom: 24px; }
+      .nav-inner { display: flex; flex-wrap: wrap; gap: 6px; }
+      .nav-title { width: 100%; margin-bottom: 4px; }
+      .nav-inner a { border: 1px solid #dbe5eb; border-radius: 6px; padding: 6px 9px; background: white; }
+      section.step { padding: 22px; }
+      main { padding: 0; }
+      h2 { font-size: 24px; }
+      footer { padding: 0 18px 24px; }
+    }
+    @media (max-width: 480px) { .summary { grid-template-columns: 1fr; } section.step { padding: 18px; } }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media print { .course-layout { display: block; padding: 0; max-width: none; } nav { display: none; } .hero { padding: 0; } section.step { border: 0; padding: 16px 0; } }
+  </style>
+</head>
+
+<body>
+  <a class="skip" href="#main">본문 바로가기</a>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">ACP 실습</p>
+      <h1>받은 템플릿에서<br>우리 팀 에이전트 플랫폼으로</h1>
+      <p>acp-starter 템플릿을 받아 켜고, 엔진(Kiro, Claude, Codex)을 연결해 대화합니다. 코딩 에이전트에게 맡겨 이름과 색을 바꾸고, 할 일 목록을 붙이고, 우리 팀의 기능을 하나씩 더합니다. 수업 화면을 보면서 단계마다 요청문을 복사해 붙여 넣습니다.</p>
+    </div>
+  </header>
+  <div class="course-layout">
+  <nav aria-label="실습 단계">
+    <div class="nav-inner">
+      <strong class="nav-title">실습 단계</strong>
+      <a href="#goal">01 오늘 할 일</a>
+      <a href="#ready">02 준비</a>
+      <a href="#open">03 받고 열기</a>
+      <a href="#run">04 분석하고 켜기</a>
+      <a href="#connect">05 엔진 연결</a>
+      <a href="#brand">06 이름과 색</a>
+      <a href="#todo">07 할 일 목록</a>
+      <a href="#save">08 남기고 나누기</a>
+      <a href="#team">09 우리 팀 기능</a>
+      <a href="#trouble">10 막혔을 때</a>
+      <a href="#check">11 내 결과 확인하기</a>
+    </div>
+  </nav>
+  <main id="main">
+    <ul class="summary" aria-label="완성할 결과">
+      <li><span>01</span>내 컴퓨터에서 도는 앱</li>
+      <li><span>02</span>연결한 엔진과의 대화와 허락 카드</li>
+      <li><span>03</span>팀이 정한 이름과 색</li>
+      <li><span>04</span>말로도 버튼으로도 바뀌는 할 일 목록</li>
+      <li><span>05</span>우리 팀이 더한 기능</li>
+    </ul>
+
+    <section class="step" id="goal">
+      <h2>1. 오늘 할 일</h2>
+      <p class="lead">받은 템플릿을 모두 함께 한 바퀴 키워 본 뒤, 팀마다 우리 일을 위한 기능을 더합니다. 받기와 켜기는 모두 각자 하고, 고치기는 팀에서 한 사람(드라이버)이 맡습니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>순서</th><th>하는 일</th><th>누가</th></tr></thead><tbody>
+        <tr><td>1</td><td>레포를 받아 Kiro IDE로 열고, kiro-cli로 구조 분석</td><td>모두</td></tr>
+        <tr><td>2</td><td>앱을 켜고 엔진 연결, 허락 카드 보기</td><td>모두</td></tr>
+        <tr><td>3</td><td>이름, 색, 할 일 목록, 할 일 탭</td><td>드라이버</td></tr>
+        <tr><td>4</td><td>일지와 변경 기록, 커밋, 푸시. 팀원은 받아서 확인</td><td>드라이버 → 모두</td></tr>
+        <tr><td>5</td><td>우리 팀 기능을 하나씩 더하기</td><td>팀</td></tr>
+      </tbody></table></div>
+      <div class="callout"><p>요청문의 이름, 색, 문구는 예시입니다. 팀이 정한 것으로 바꿔서 붙여 넣습니다.</p>
+      <p>이 앱에는 두 가지 AI가 나옵니다. 앱을 고치는 <strong>코딩 에이전트</strong>(Kiro IDE의 터미널에서 실행하는 kiro-cli)와, 앱 안에서 대화하고 일하는 <strong>엔진</strong>입니다.</p></div>
+    </section>
+
+    <section class="step" id="ready">
+      <h2>2. 준비</h2>
+      <div class="table-wrap"><table><thead><tr><th>필요한 것</th><th>확인</th></tr></thead><tbody>
+        <tr><td>Python 3.10 이상</td><td><code>python3 --version</code> (Windows는 <code>python --version</code>). 설치할 패키지는 없습니다</td></tr>
+        <tr><td>git</td><td><code>git --version</code></td></tr>
+        <tr><td>Kiro IDE와 kiro-cli</td><td><code>kiro-cli whoami</code>에 내 계정이 나오면 됩니다</td></tr>
+        <tr><td>Claude, Codex (쓸 사람만)</td><td>Node.js(<code>npx</code>), <code>claude</code> 또는 <code>codex</code> 명령, 그리고 구독 계정</td></tr>
+      </tbody></table></div>
+      <ul class="checklist"><li>Kiro IDE를 열고 터미널에서 <code>kiro-cli whoami</code> 확인</li><li>이 안내 페이지를 브라우저에 띄워 둠</li></ul>
+    </section>
+
+    <section class="step" id="open">
+      <h2>3. 받고 열기</h2>
+      <p>터미널에서 문서 폴더처럼 찾기 쉬운 곳으로 옮긴 뒤 레포를 받습니다. 강사가 팀 레포 주소를 알려 주면 그 주소를 씁니다. 아래는 템플릿 레포의 주소입니다.</p>
+      <div class="prompt-card"><div class="prompt-head"><strong>레포 받기</strong><button type="button" data-copy="cmd-clone" aria-label="레포 받기 명령 복사">명령 복사</button></div><textarea id="cmd-clone" readonly rows="1" aria-label="레포 받기">git clone https://github.com/nxtcloud-edu/acp-starter.git</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <ol>
+        <li>Kiro IDE에서 받은 폴더를 엽니다(<strong>File</strong> → <strong>Open Folder</strong>).</li>
+        <li>오른쪽 위 패널 버튼으로 터미널을 엽니다.</li>
+        <li>왼쪽 파일 목록에 <code>AGENTS.md</code>와 <code>dashboard.py</code>가 보이면 됩니다.</li>
+      </ol>
+      <h3>kiro-cli는 레포 폴더 안에서</h3>
+      <p>이 폴더의 <code>AGENTS.md</code>가 앱의 구조와 지킬 것을 kiro-cli에게 알려 줍니다. 다른 폴더에서 실행하면 읽지 못합니다. Kiro IDE의 터미널은 처음부터 이 폴더에 있습니다.</p>
+      <div class="prompt-card"><div class="prompt-head"><strong>kiro-cli 실행</strong><button type="button" data-copy="cmd-kiro" aria-label="kiro-cli 실행 명령 복사">명령 복사</button></div><textarea id="cmd-kiro" readonly rows="1" aria-label="kiro-cli 실행">kiro-cli</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <p class="quiet">처음 한 번은 폴더를 믿을지 묻습니다. <strong>Trust, continue</strong>에서 Enter를 누릅니다.</p>
+    </section>
+
+    <section class="step" id="run">
+      <h2>4. 분석하고 켜기</h2>
+      <h3>먼저 분석만 시키기</h3>
+      <div class="prompt-card"><div class="prompt-head"><strong>먼저 분석만 시키기</strong><button type="button" data-copy="prompt-01-analyze" aria-label="먼저 분석만 시키기 요청문 복사">요청문 복사</button></div><textarea id="prompt-01-analyze" readonly rows="2" aria-label="먼저 분석만 시키기">이 앱이 무엇이고 어떤 파일로 이루어져 있는지 알려 줘.
+아직 고치지는 마.</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <p>답에 실행 명령, 커밋하지 않는 파일, 다음에 할 일 제안이 있는지 봅니다.</p>
+      <h3>앱 켜기</h3>
+      <p>터미널을 하나 더 열고(kiro-cli는 그대로 둡니다) 아래 명령을 실행합니다. 브라우저에 <code>http://127.0.0.1:8765</code>가 열립니다. 끌 때는 그 터미널에서 Ctrl+C를 누릅니다.</p>
+      <div class="prompt-card"><div class="prompt-head"><strong>앱 켜기</strong><button type="button" data-copy="cmd-run" aria-label="앱 켜기 명령 복사">명령 복사</button></div><textarea id="cmd-run" readonly rows="1" aria-label="앱 켜기">python3 dashboard.py</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <p class="quiet">Windows는 <code>python dashboard.py</code>입니다.</p>
+    </section>
+
+    <section class="step" id="connect">
+      <h2>5. 엔진 연결</h2>
+      <p>앱을 켜기만 해서는 엔진에 연결되지 않습니다. 왼쪽 엔진 카드에서 쓸 엔진의 <strong>연결</strong>을 눌러야 연결됩니다. 연결은 한 번에 하나이고, 다른 엔진의 <strong>연결</strong>을 누르면 앞의 대화를 이어받아 바뀝니다.</p>
+      <div class="table-wrap"><table><thead><tr><th>엔진</th><th>로그인</th><th>연결</th></tr></thead><tbody>
+        <tr><td>Kiro</td><td>앱에서 하지 않습니다. 터미널의 <code>kiro-cli login</code>으로 한 로그인을 씁니다</td><td>카드가 로그인됨이면 <strong>연결</strong></td></tr>
+        <tr><td>Claude</td><td>카드의 <strong>로그인</strong> → 주소를 열어 Claude 계정으로 로그인 → 받은 코드를 상자에 붙여 넣기</td><td>로그인이 끝나면 <strong>연결</strong></td></tr>
+        <tr><td>Codex</td><td>카드의 <strong>로그인</strong> → 주소를 열고 ChatGPT 계정으로 로그인 → 기기 코드 넣기</td><td>로그인이 끝나면 <strong>연결</strong></td></tr>
+      </tbody></table></div>
+      <p>위에 연결 상태가 보이면 오른쪽 대화에 아무 일이나 맡겨 봅니다. 그다음 파일을 쓰게 해서 허락 카드를 봅니다.</p>
+      <div class="prompt-card"><div class="prompt-head"><strong>허락 카드 보기</strong><button type="button" data-copy="app-01-permission" aria-label="허락 카드 보기 요청문 복사">요청문 복사</button></div><textarea id="app-01-permission" readonly rows="1" aria-label="허락 카드 보기">작업 폴더에 오늘 날짜로 메모 파일을 하나 만들어 줘.</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <p class="quiet">엔진이 파일을 쓰기 전에 앱이 먼저 묻습니다. <strong>허락</strong>을 눌러야 진행합니다. 5분 안에 누르지 않으면 거절합니다. 엔진이 만든 파일은 <code>workspace/</code>에 생깁니다.</p>
+      <ul class="checklist"><li>엔진 카드의 <strong>연결</strong>을 누른 뒤 연결 상태가 보임</li><li>대화에 엔진의 답</li><li>허락 카드를 보고 허락, <code>workspace/</code>에 메모 파일</li></ul>
+    </section>
+
+    <section class="step" id="brand">
+      <h2>6. 이름과 색</h2>
+      <p>여기부터는 드라이버가 kiro-cli에 입력합니다. 나머지 팀원은 화면을 함께 보며 이름과 색을 정합니다.</p>
+      <h3>이름 정하기</h3>
+      <div class="prompt-card"><div class="prompt-head"><strong>이름 정하기</strong><button type="button" data-copy="prompt-03-name" aria-label="이름 정하기 요청문 복사">요청문 복사</button></div><textarea id="prompt-03-name" readonly rows="2" aria-label="이름 정하기">앱 이름을 &quot;하루정리&quot;로 바꾸고,
+한 줄 소개를 &quot;오늘 할 일과 마감을 정리해 주는 내 에이전트&quot;로 써 줘.</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <p>브라우저를 새로 고치면 왼쪽 위 이름과 탭의 제목이 바뀝니다. 바뀐 파일은 <code>custom/brand.json</code> 하나입니다.</p>
+      <h3>색 바꾸기</h3>
+      <div class="prompt-card"><div class="prompt-head"><strong>색 바꾸기</strong><button type="button" data-copy="prompt-04-color" aria-label="색 바꾸기 요청문 복사">요청문 복사</button></div><textarea id="prompt-04-color" readonly rows="3" aria-label="색 바꾸기">메인 색을 따뜻한 주황 계열로 바꾸고, 바탕은 종이 느낌으로 꾸며 줘.
+다크 화면도 같은 느낌으로 맞춰 줘.
+바꾼 색 토큰을 표로 보여 줘.</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <p class="quiet">kiro-cli가 명령을 실행하려 하면 허락을 묻습니다. 명령을 읽고 <strong>Allow once</strong>에서 Enter를 누릅니다. 막으려면 <strong>Deny once</strong>를 고릅니다. 색은 <code>app/static/style.css</code> 맨 위의 <code>:root</code>에 모여 있습니다.</p>
+    </section>
+
+    <section class="step" id="todo">
+      <h2>7. 할 일 목록</h2>
+      <h3>방법부터 묻기</h3>
+      <div class="prompt-card"><div class="prompt-head"><strong>할 일 목록: 방법부터 묻기</strong><button type="button" data-copy="prompt-05-todo-ask" aria-label="할 일 목록: 방법부터 묻기 요청문 복사">요청문 복사</button></div><textarea id="prompt-05-todo-ask" readonly rows="4" aria-label="할 일 목록: 방법부터 묻기">이 앱에 할 일 목록을 넣고 싶어.
+대화에서 에이전트에게 &quot;할 일 등록해 줘&quot;, &quot;완료로 옮겨 줘&quot;라고 하면
+화면의 할 일 목록이 바뀌었으면 해.
+어떻게 만들 수 있는지 방법을 두세 가지 제안해 줘. 아직 만들지 마.</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <h3>고른 방법으로 만들기</h3>
+      <p>고른 방법은 번호가 아니라 말로 적습니다. 넣을 칸, 만드는 순서, 확인 방법도 함께 적습니다.</p>
+      <div class="prompt-card"><div class="prompt-head"><strong>고른 방법으로 만들기</strong><button type="button" data-copy="prompt-06-todo-build" aria-label="고른 방법으로 만들기 요청문 복사">요청문 복사</button></div><textarea id="prompt-06-todo-build" readonly rows="5" aria-label="고른 방법으로 만들기">에이전트가 답에 약속한 표시를 적으면 앱이 그걸 읽어서 할 일 목록을 바꾸는 방법으로 만들어 줘.
+엔진이 파일을 직접 고치거나 명령을 실행하지 않아도 되게 해 줘.
+할 일에는 제목, 마감 날짜, 상태(예정, 완료)를 넣어 줘.
+API를 먼저 정하고, 테스트를 쓰고, 화면을 고쳐.
+다 되면 테스트 결과를 보여 줘.</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <h3>써 보기</h3>
+      <ol>
+        <li>앱 서버를 Ctrl+C로 끄고 다시 켭니다. 브라우저를 새로 고치고 엔진을 다시 연결합니다.</li>
+        <li>대화에 “내일까지 보고서 제출, 모레까지 발표 자료 만들기를 할 일로 등록해 줘”라고 보냅니다.</li>
+        <li>이어서 “보고서 제출은 완료로 옮겨 줘”라고 보냅니다. 화면의 할 일 목록이 바뀌면 됩니다.</li>
+      </ol>
+      <h3>써 보고 다시 고치기: 할 일 탭</h3>
+      <div class="prompt-card"><div class="prompt-head"><strong>할 일 탭</strong><button type="button" data-copy="prompt-07-todo-tab" aria-label="할 일 탭 요청문 복사">요청문 복사</button></div><textarea id="prompt-07-todo-tab" readonly rows="6" aria-label="할 일 탭">할 일 목록이 다른 것들과 한 화면에 섞여 있어서 복잡해.
+화면 위에 &quot;대화&quot;와 &quot;할 일&quot; 탭을 만들고, 할 일 목록은 &quot;할 일&quot; 탭으로 옮겨 줘.
+할 일 탭에서는 예정과 완료를 두 칸으로 나눠서 보여 줘.
+화면에서 직접 눌러서 완료로 옮기거나 예정으로 되돌릴 수 있게 해 줘.
+대화에서 에이전트에게 시키는 방법도 그대로 되어야 해.
+다 되면 테스트 결과를 보여 줘.</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <p class="quiet">앱 서버를 껐다 켠 뒤 확인합니다. ‘완료로’ 버튼과 “완료로 옮겨 줘”가 같은 목록을 바꾸면 됩니다.</p>
+    </section>
+
+    <section class="step" id="save">
+      <h2>8. 남기고 나누기</h2>
+      <h3>작업한 날마다 남기기 (드라이버)</h3>
+      <div class="prompt-card"><div class="prompt-head"><strong>작업한 날마다 남기기</strong><button type="button" data-copy="prompt-08-log" aria-label="작업한 날마다 남기기 요청문 복사">요청문 복사</button></div><textarea id="prompt-08-log" readonly rows="3" aria-label="작업한 날마다 남기기">오늘 한 일을 기록/일지에 오늘 날짜 파일로 정리하고,
+고친 것은 기록/변경.md에 적어 줘.
+그다음에 커밋하고 푸시해 줘.</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <p class="quiet">일지의 ‘내가 판단한 것’은 읽고 내 말로 고칩니다. <code>.env</code>, <code>.homes/</code>, <code>conversations/</code>, <code>workspace/</code>는 커밋되지 않습니다. <code>.homes/</code>에는 로그인 정보가 있으니 다른 사람에게 주지 않습니다.</p>
+      <h3>팀원은 받아서 확인</h3>
+      <p>드라이버가 푸시한 뒤, 켜 둔 앱을 Ctrl+C로 끄고 아래 명령을 실행합니다. 같은 이름, 색, 할 일 탭이 보이면 됩니다.</p>
+      <div class="prompt-card"><div class="prompt-head"><strong>받아서 다시 켜기</strong><button type="button" data-copy="cmd-pull" aria-label="받아서 다시 켜기 명령 복사">명령 복사</button></div><textarea id="cmd-pull" readonly rows="2" aria-label="받아서 다시 켜기">git pull
+python3 dashboard.py</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+    </section>
+
+    <section class="step" id="team">
+      <h2>9. 우리 팀 기능</h2>
+      <p>써 보면서 “이게 있으면 좋겠다” 싶은 기능을 팀이 고릅니다. 고를 거리는 <a href="만들_곳.md"><code>만들_곳.md</code></a>에, 맡기는 말의 예는 <a href="안내/코딩_에이전트와_일하기.md"><code>안내/코딩_에이전트와_일하기.md</code></a>에 있습니다. 정한 기능은 <code>계획/계획서.md</code>에 적습니다.</p>
+      <ol>
+        <li>한 번에 기능 하나만 맡깁니다.</li>
+        <li>API를 먼저 더하고, 테스트를 쓰고, 화면을 고치게 합니다.</li>
+        <li>다 됐다고 하면 테스트 결과를 보고, 앱을 새로 고쳐 직접 써 봅니다.</li>
+        <li>되면 커밋하고 푸시합니다. 팀원은 <code>git pull</code>로 받습니다.</li>
+      </ol>
+      <div class="prompt-card"><div class="prompt-head"><strong>하나씩 맡기기</strong><button type="button" data-copy="prompt-09-feature" aria-label="하나씩 맡기기 요청문 복사">요청문 복사</button></div><textarea id="prompt-09-feature" readonly rows="3" aria-label="하나씩 맡기기">계획/계획서.md의 1번 기능만 만들어 줘.
+dashboard.py에 API를 먼저 더하고 테스트를 쓴 다음 화면을 고쳐.
+다 되면 python -m unittest discover tests를 실행해서 결과를 보여 줘.</textarea><p class="copy-status" role="status" aria-live="polite"></p></div>
+      <div class="callout"><p>같은 레포를 여럿이 동시에 고치면 푸시가 부딪힙니다. 고치는 사람은 한 번에 한 사람으로 정하고, 다른 팀원은 자료, 시험, 발표를 맡습니다.</p>
+      <p>기능은 엔진 이름에 기대지 않게 만듭니다. 그래야 Kiro, Claude, Codex 어느 엔진으로 연결해도 같은 기능이 돕니다.</p></div>
+    </section>
+
+    <section class="step" id="trouble">
+      <h2>10. 막혔을 때</h2><ul class="checklist">
+        <li><strong><code>python3</code>를 찾지 못함</strong> — Windows는 <code>python</code>이나 <code>py</code>로 실행합니다.</li>
+        <li><strong>브라우저가 열리지 않음</strong> — 주소창에 <code>http://127.0.0.1:8765</code>를 직접 넣습니다.</li>
+        <li><strong>포트를 이미 쓰고 있다는 오류(Address already in use)</strong> — 앱이 이미 켜져 있습니다. 앞에서 켠 터미널을 찾아 Ctrl+C로 끄고 다시 켭니다.</li>
+        <li><strong>Kiro 카드의 연결 버튼이 눌리지 않음</strong> — 터미널에서 <code>kiro-cli whoami</code>를 확인합니다. 로그인이 안 되어 있으면 <code>kiro-cli login</code>을 실행하고 브라우저를 새로 고칩니다.</li>
+        <li><strong>Claude, Codex 카드가 설치 안 됨으로 보임</strong> — <code>claude</code>, <code>codex</code>, <code>npx</code> 명령이 있어야 합니다. 없으면 이번 실습은 Kiro로 합니다.</li>
+        <li><strong>kiro-cli가 <code>AGENTS.md</code>를 모름</strong> — 레포 폴더가 아닌 곳에서 실행했습니다. <code>/quit</code>로 끄고 레포 폴더에서 다시 <code>kiro-cli</code>를 실행합니다.</li>
+        <li><strong>고쳤는데 화면이 그대로</strong> — 서버 코드(<code>dashboard.py</code>)를 고쳤으면 앱을 Ctrl+C로 끄고 다시 켭니다. 화면 파일만 고쳤으면 브라우저를 새로 고칩니다.</li>
+        <li><strong>“답을 쓰는 중” 오류</strong> — 엔진이 답을 다 쓸 때까지 기다리거나 허락 카드에 답합니다.</li>
+        <li><strong>푸시가 거절됨</strong> — 다른 팀원이 먼저 푸시했습니다. <code>git pull</code>로 받은 뒤 다시 푸시합니다. 부딪힌 파일이 있으면 kiro-cli에게 풀어 달라고 맡깁니다.</li>
+      </ul>
+    </section>
+
+    <section class="step" id="check">
+      <h2>11. 내 결과 확인하기</h2><ul class="checklist">
+        <li>내 컴퓨터에서 앱이 켜지고, 엔진 하나 이상을 <strong>연결</strong>로 연결함</li>
+        <li>허락 카드를 보고 허락해서 <code>workspace/</code>에 파일이 생김</li>
+        <li>팀이 정한 이름과 색</li>
+        <li>할 일 탭: 말로도, 버튼으로도 목록이 바뀜</li>
+        <li><code>기록/일지/</code>의 오늘 일지와 <code>기록/변경.md</code>, 그리고 푸시한 커밋</li>
+        <li>우리 팀이 더한 기능 하나 이상과 통과한 테스트</li>
+      </ul>
+    </section>
+
+  </main>
+  </div>
+  <footer><div class="footer-inner">
+    <p>준비와 엔진 설명은 이 레포의 <a href="README.md">README.md</a>에 더 자세히 있습니다. 엔진 확인: 2026-10-21 (Kiro CLI 2.29.1, claude-agent-acp 0.94.0, codex-acp 2.2.2)</p>
+  </div></footer>
+  <script>
+    document.querySelectorAll('button[data-copy]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const area = document.getElementById(button.dataset.copy);
+        const status = button.closest('.prompt-card').querySelector('.copy-status');
+        let copied = false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(area.value);
+            copied = true;
+          }
+        } catch (_) {}
+        if (!copied) {
+          area.focus();
+          area.select();
+          area.setSelectionRange(0, area.value.length);
+          try { copied = document.execCommand('copy'); } catch (_) {}
+        }
+        status.textContent = copied ? ({'cmd': '복사했습니다. 터미널에 붙여 넣으세요.', 'app': '복사했습니다. 앱의 대화창에 붙여 넣으세요.'}[button.dataset.copy.split('-')[0]] || '복사했습니다. kiro-cli에 붙여 넣으세요.') : '요청문을 선택했습니다. Ctrl+C 또는 ⌘C로 복사하세요.';
+      });
+    });
+
+    // 새로고침해도 보던 자리를 유지한다. 위치는 같은 탭의 세션 저장소에만 둔다.
+    const scrollKey = 'guide-scroll:' + location.pathname;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    const saveScroll = () => { try { sessionStorage.setItem(scrollKey, String(window.scrollY)); } catch (_) {} };
+    let scrollTimer;
+    window.addEventListener('scroll', () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(saveScroll, 150); }, { passive: true });
+    window.addEventListener('pagehide', saveScroll);
+    window.addEventListener('load', () => {
+      let saved = null;
+      try { saved = sessionStorage.getItem(scrollKey); } catch (_) {}
+      if (saved === null) return;
+      const root = document.documentElement;
+      const before = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      window.scrollTo(0, Number(saved));
+      root.style.scrollBehavior = before;
+    });
+
+    const stepLinks = [...document.querySelectorAll('.nav-inner a')];
+    const markStep = id => stepLinks.forEach(link => {
+      if (link.hash === '#' + id) link.setAttribute('aria-current', 'step');
+      else link.removeAttribute('aria-current');
+    });
+    markStep(location.hash.slice(1) || 'goal');
+    window.addEventListener('hashchange', () => markStep(location.hash.slice(1)));
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(entries => {
+        const visible = entries.filter(entry => entry.isIntersecting);
+        if (visible.length) markStep(visible[0].target.id);
+      }, { rootMargin: '-5% 0px -70% 0px', threshold: 0 });
+      document.querySelectorAll('section.step').forEach(section => observer.observe(section));
+    }
+  </script>
+</body>
+</html>
