@@ -60,6 +60,77 @@ async function loadBrand() {
   if (brand.accent) document.documentElement.style.setProperty("--accent", brand.accent);
 }
 
+// ---- 할 일 목록 (todos.json) ----
+// 에이전트는 답에 `[할일 등록 | 제목 | 마감 날짜]` 같은 표시를 적고, 앱 서버가 그 표시를 읽어 목록을 바꾼다.
+// 화면은 서버가 보내는 사건 `todos`를 받으면 목록을 다시 읽는다. 대화 글에서는 표시를 숨긴다.
+
+const MARK_LINE = /^[ \t]*\[할일\s+(?:등록|완료|예정|삭제)[^\]\n]*\][ \t]*\n?/gm;
+const MARK_INLINE = /\[할일\s+(?:등록|완료|예정|삭제)[^\]\n]*\]/g;
+const MARK_OPEN = /\[할일[^\]\n]*$/;   // 스트리밍 중 아직 닫히지 않은 표시
+
+function visible(text) {
+  return (text || "").replace(MARK_LINE, "").replace(MARK_INLINE, "").replace(MARK_OPEN, "");
+}
+
+async function loadTodos() {
+  const data = await api("GET", "/api/todos");
+  const error = $("todo-error");
+  error.hidden = !data.error;
+  error.textContent = data.error || "";
+  renderTodos(data.todos);
+}
+
+// 버튼을 누르면 서버에 상태를 바꾸라고 하고, 목록을 새로 읽는다. 에이전트가 바꾼 것과 같은 목록이다.
+function changeTodo(request, buttons) {
+  for (const b of buttons) b.disabled = true;
+  return request.catch(showError).finally(() => loadTodos().catch(showError));
+}
+
+function todoItem(t) {
+  const isDone = t.status === "완료";
+  const li = el("li", "todo" + (isDone ? " done" : ""));
+  const text = el("div", "todo-text");
+  text.append(el("span", "todo-title", t.title), el("span", "muted small", t.due ? `마감 ${t.due}` : "마감 없음"));
+  const actions = el("div", "actions");
+  const move = button(isDone ? "예정으로 되돌리기" : "완료로 옮기기",
+                      () => changeTodo(api("POST", `/api/todos/${t.id}`, { status: isDone ? "예정" : "완료" }), [move, del]),
+                      isDone ? "ghost" : "");
+  const del = button("지우기", () => changeTodo(api("DELETE", `/api/todos/${t.id}`), [move, del]), "link");
+  actions.append(move, del);
+  li.append(text, actions);
+  return li;
+}
+
+function renderTodoColumn(list, items, empty) {
+  list.replaceChildren(...items.map(todoItem));
+  if (!items.length) list.append(el("li", "muted small todo-empty", empty));
+}
+
+function renderTodos(todos) {
+  const open = todos.filter((t) => t.status !== "완료");
+  const done = todos.filter((t) => t.status === "완료");
+  renderTodoColumn($("todo-open"), open, "예정된 할 일이 없습니다.");
+  renderTodoColumn($("todo-done"), done, "완료한 할 일이 없습니다.");
+  $("todo-open-count").textContent = open.length;
+  $("todo-done-count").textContent = done.length;
+  $("todo-count").textContent = open.length;       // 다른 탭에 있어도 남은 일이 보이게 한다
+  $("todo-count").hidden = !open.length;
+}
+
+// ---- 탭: 대화, 할 일 ----
+
+const TABS = ["chat", "todos"];
+
+function showTab(name) {
+  for (const tab of TABS) {
+    $("page-" + tab).hidden = tab !== name;
+    $("tab-" + tab).setAttribute("aria-selected", String(tab === name));
+  }
+  history.replaceState(null, "", "#" + name);      // 새로 고쳐도 보던 탭이 남는다
+  if (name === "chat") scrollDown();
+}
+
+for (const tab of TABS) $("tab-" + tab).onclick = () => showTab(tab);
 // ---- 엔진 세션의 상태 ----
 
 const STATE = { idle: "대기 중", starting: "연결하는 중", ready: "준비됨", busy: "답을 쓰는 중", error: "오류" };
@@ -191,7 +262,7 @@ function renderMessage(m) {
   if (m.role === "preamble") return preambleNote(m);
   if (m.role === "note") return add(m.error ? "note error" : "note", m.text);
   if (m.role !== "agent") return;
-  add("agent", m.text || "(답이 비어 있습니다)");
+  add("agent", visible(m.text).trim() || "(답이 비어 있습니다)");
   const summary = [m.stopLabel, `엔진 ${m.engine}`, m.usage].filter(Boolean).join(" · ");
   const lines = [...(m.tools || []).map((t) => "도구 · " + t), ...(m.refused || []).map((t) => "거절 · " + t),
                  ...(m.notices || []).map((t) => "플랫폼 · " + t)];
@@ -229,8 +300,9 @@ const LIVE = ["text", "tool", "permission", "permission_result", "rule", "rule_e
 function renderLive(event) {
   switch (event.type) {
     case "text":
-      if (!answer) answer = add("agent", "");
-      answer.textContent += event.text;
+      if (!answer) { answer = add("agent", ""); answer.raw = ""; }
+      answer.raw += event.text;
+      answer.textContent = visible(answer.raw);
       scrollDown();
       return;
     case "tool": add("note", `도구 · ${event.label} · ${firstLine(event.detail)}`); break;
@@ -258,7 +330,8 @@ function handle(event) {
   switch (event.type) {
     case "user": add("user", event.text); answer = null; break;
     case "preamble": preambleNote(event); break;
-    case "note": add("note", event.text); loadConversation(false).catch(showError); break;
+    case "note": add(event.error ? "note error" : "note", event.text); loadConversation(false).catch(showError); break;
+    case "todos": loadTodos().catch(() => {}); break;
     case "record_error": add("note error", event.message); break;
     case "done": add("note", `${event.stopLabel} · ${event.usage}`); answer = null; break;
     case "status":
@@ -322,7 +395,11 @@ async function start() {
   setStatus(state);
   renderEngines();
   loadEngines().catch(showError);   // 로그인 상태를 보는 데 시간이 걸려서 기다리지 않는다
+  loadTodos().catch(showError);
 }
 
+window.addEventListener("focus", () => loadTodos().catch(() => {}));   // 다른 창에서 바꿨을 수 있다
+
+showTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "chat");
 loadBrand().catch(() => {});
 start().catch(showError).finally(poll);

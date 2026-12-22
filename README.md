@@ -46,8 +46,10 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | 자리 | 하는 일 |
 |---|---|
 | 위 | 이름과 한 줄 소개(`custom/brand.json`), 지금 연결 상태 |
-| 왼쪽 엔진 카드 | 로그인 상태, 로그인, 연결, 로그아웃. 지금 대화의 엔진이 강조됩니다 |
-| 오른쪽 대화 | 질문과 답, 엔진이 쓴 도구, 허락 카드, "플랫폼이 보낸 안내". "새 대화"로 비웁니다 |
+| 탭 | "대화"와 "할 일" 두 탭입니다. "할 일" 옆 숫자는 예정인 할 일의 수입니다 |
+| 대화 탭, 왼쪽 엔진 카드 | 로그인 상태, 로그인, 연결, 로그아웃. 지금 대화의 엔진이 강조됩니다 |
+| 대화 탭, 오른쪽 대화 | 질문과 답, 엔진이 쓴 도구, 허락 카드, "플랫폼이 보낸 안내". "새 대화"로 비웁니다 |
+| 할 일 탭 | "예정"과 "완료" 두 칸입니다. 항목마다 제목과 마감 날짜가 있고, "완료로 옮기기", "예정으로 되돌리기", "지우기" 버튼이 있습니다. 대화에서 에이전트에게 "할 일 등록해 줘", "완료로 옮겨 줘"라고 해도 바뀝니다 |
 
 - 대화는 하나입니다. 기록은 `conversations/`에 남고 커밋되지 않습니다. 앱을 다시 켜도 이어집니다.
 - 엔진을 바꿔 연결해도 대화가 이어집니다. 앱이 앞의 대화(최근 12개, 8000자 안)를 새 엔진에게 넘기기 때문입니다.
@@ -60,7 +62,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 사용자의 입력 (화면, 터미널)
    │   플랫폼 안내(업무, 도구 규칙, 앞의 대화)와 질문
    ▼
-플랫폼                     custom_loader.py, conversations.py, dashboard.py, app/static/   ← 엔진 이름을 모른다
+플랫폼                     custom_loader.py, conversations.py, todos.py, dashboard.py, app/static/   ← 엔진 이름을 모른다
    │   engines.make(엔진 이름)
    ▼
 엔진 어댑터                engines/kiro.py, claude.py, codex.py (공통은 engines/base.py)
@@ -89,6 +91,7 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `dashboard.py` | 앱 서버. JSON API만 냅니다. 엔진 목록과 로그인, 연결, 대화, 허락 카드 |
 | `custom_loader.py` | `custom/`를 읽고 플랫폼 안내를 만듭니다 |
 | `conversations.py` | 대화 기록을 `conversations/<번호>.json`으로 읽고 씁니다 |
+| `todos.py` | 할 일 목록을 `todos.json`으로 읽고 씁니다(커밋하지 않습니다). 에이전트가 답에 적은 표시(`[할일 등록 \| 제목 \| 마감 날짜]` 등)를 읽어 목록을 바꿉니다. 표시를 알리는 글은 `custom_loader.TODO_RULES`에 있습니다 |
 | `engines/` | 엔진 층. `base.py`가 공통 통역이고, 엔진 하나에 파일 하나입니다 |
 | `login.py`, `chat.py` | 터미널 예제: 로그인, 대화(`python chat.py claude`) |
 | `tests/` | 가짜 엔진으로 도는 테스트. `python -m unittest discover tests`. 사용량이 들지 않습니다 |
@@ -148,6 +151,9 @@ Claude와 Codex의 ACP 어댑터는 처음 연결할 때 `npx`가 내려받습�
 | `GET /api/engines` | 엔진 목록, 설치·로그인 상태, 로그인 방식 | `{"engines": [{"name", "installed", "loggedIn", "loginMode", "loginCommand", "canLogout"}]}` |
 | `GET /api/state` | 지금 연결 상태와 답을 쓰는 중인 차례의 사건. 화면을 처음 열 때 부릅니다 | `{"state", "engine", "conversation", "live", "last", "epoch"}` |
 | `GET /api/conversation` | 지금 대화. 메시지의 꼴은 `conversations.py` 머리에 있습니다 | `{"id", "engine", "created", "updated", "messages"}` |
+| `GET /api/todos` | 할 일 목록. 파일이 없으면 빈 목록입니다. 읽을 수 없으면 `todos`는 비고 `error`에 이유가 옵니다 | `{"todos": [{"id", "title", "due", "status"}], "error"}`. `due`는 `YYYY-MM-DD`나 빈 글, `status`는 `"예정"`이나 `"완료"` |
+| `POST /api/todos/{번호}` `{"status": "완료"}` | 상태 바꾸기(`"예정"`이나 `"완료"`) | `200`과 그 항목. 다른 `status`는 `400`, 없는 번호는 `404`, 파일이 깨졌으면 `409` |
+| `DELETE /api/todos/{번호}` | 할 일 지우기 | `200`. 없는 번호면 `404`, 파일이 깨졌으면 `409` |
 | `POST /api/conversation/new` | 새 대화. 엔진 세션을 닫습니다 | `201`. 답을 쓰는 중이면 `409` |
 | `POST /api/connect` `{"engine"}` | 엔진 연결. 엔진을 바꾸면 앞의 대화를 새 엔진에 넘깁니다 | `202`. 없는 엔진은 `400`, 답을 쓰는 중이면 `409` |
 | `POST /api/prompt` `{"text"}` | 질문 보내기. 연결하지 않았으면 대화의 엔진으로 연결합니다. 답은 사건으로 옵니다 | `202`. 빈 글은 `400`, 답을 쓰거나 연결하는 중이면 `409` |

@@ -26,6 +26,7 @@ import custom_loader
 import engines
 from conversations import ConversationError, ConversationStore
 from engines import EngineError
+from todos import STATUSES, TodoError, TodoStore
 
 ROOT = pathlib.Path(__file__).parent
 STATIC = ROOT / "app" / "static"
@@ -217,6 +218,7 @@ class Platform:
         self.workspace = pathlib.Path(root) / "workspace"
         self.custom = pathlib.Path(root) / "custom"
         self.store = ConversationStore(pathlib.Path(root) / "conversations")
+        self.todos = TodoStore(pathlib.Path(root) / "todos.json")
         self.client_factory = client_factory
         self.status_checker = status_checker
         self.install_checker = install_checker
@@ -268,6 +270,40 @@ class Platform:
         old, self.client = self.client, None
         self.engine, self.state = None, "idle"
         return old
+
+    # ---- 할 일 ----
+
+    def _todo_items(self):
+        """엔진에게 알릴 지금의 할 일. 목록을 읽지 못하면 빈 목록으로 본다."""
+        try:
+            return self.todos.read()
+        except TodoError:
+            return []
+
+    def todo_list(self):
+        try:
+            return {"todos": self.todos.read(), "error": None}
+        except TodoError as error:
+            return {"todos": [], "error": str(error)}
+
+    def todo_status(self, number, status):
+        if status not in STATUSES:
+            raise ApiError(400, "status는 '예정'이나 '완료'입니다.")
+        try:
+            item = self.todos.set_status(number, status)
+        except TodoError as error:
+            raise ApiError(409, str(error))
+        if item is None:
+            raise ApiError(404, "없는 할 일입니다.")
+        return item
+
+    def todo_delete(self, number):
+        try:
+            found = self.todos.delete(number)
+        except TodoError as error:
+            raise ApiError(409, str(error))
+        if not found:
+            raise ApiError(404, "없는 할 일입니다.")
 
     # ---- 대화 ----
 
@@ -371,6 +407,8 @@ class Platform:
             "stopLabel": result.stop_label, "usage": result.usage_text,
             "tools": [tool_line(t) for t in result.tools], "refused": [tool_line(t) for t in result.refused],
             "notices": result.notices})
+        if result.stop == "done":
+            self._apply_todo_marks(conversation_id, result.text)
         with self.lock:
             self.state = "ready"
         self.log.add(type="done", stop=result.stop, stopLabel=result.stop_label, usage=result.usage_text,
@@ -379,7 +417,7 @@ class Platform:
 
     def _open(self, conversation_id, engine, history):
         """엔진 세션을 새로 연다. 첫 질문에 붙일 플랫폼 안내에 앞의 대화(history)를 넣는다."""
-        preamble = custom_loader.preamble(self.custom, history)
+        preamble = custom_loader.preamble(self.custom, history, self._todo_items())
         client = self.client_factory(engine, self.workspace, on_text=self._on_text, on_tool=self._on_tool,
                                      on_permission=self._ask, on_notice=self._on_notice, preamble=preamble)
         try:
@@ -393,6 +431,20 @@ class Platform:
         self._record(conversation_id, {"role": "preamble", "text": preamble, "engine": engine, "history": carried})
         self.log.add(type="preamble", engine=engine, text=preamble, history=carried)
         return client
+
+    def _apply_todo_marks(self, conversation_id, text):
+        """답에 든 할 일 표시를 목록에 적용하고, 한 일을 대화에 알림으로 남긴다. 화면은 사건 `todos`로 목록을 다시 읽는다."""
+        try:
+            results = self.todos.apply(text)
+        except TodoError as error:
+            results = [(f"할 일 목록을 고치지 못했습니다: {error}", False)]
+        if not results:
+            return
+        failed = any(not ok for _, ok in results)
+        note = {"role": "note", "text": "\n".join(line for line, _ in results), "error": failed}
+        self._record(conversation_id, note)
+        self.log.add(type="note", text=note["text"], error=failed)
+        self.log.add(type="todos")
 
     def _fail(self, conversation_id, error):
         self._record(conversation_id, {"role": "note", "text": f"오류: {error}", "error": True})
@@ -520,6 +572,8 @@ def make_handler(platform):
                     return self.send_json(200, platform.snapshot())
                 if parts == ["api", "conversation"]:
                     return self.send_json(200, platform.conversation())
+                if parts == ["api", "todos"]:
+                    return self.send_json(200, platform.todo_list())
                 if parts == ["api", "events"]:
                     query = parse_qs(urlparse(self.path).query)
                     after = int(query.get("after", ["0"])[0] or 0)
@@ -545,6 +599,8 @@ def make_handler(platform):
                 if parts == ["api", "prompt"]:
                     platform.prompt(body.get("text"))
                     return self.send_json(202, {"ok": True})
+                if len(parts) == 3 and parts[:2] == ["api", "todos"] and parts[2].isdigit():
+                    return self.send_json(200, platform.todo_status(int(parts[2]), body.get("status")))
                 if len(parts) == 3 and parts[:2] == ["api", "permissions"] and parts[2].isdigit():
                     platform.answer(int(parts[2]), body.get("allow") is True)
                     return self.send_json(200, {"ok": True})
@@ -564,6 +620,9 @@ def make_handler(platform):
         def do_DELETE(self):
             parts = self.parts()
             try:
+                if len(parts) == 3 and parts[:2] == ["api", "todos"] and parts[2].isdigit():
+                    platform.todo_delete(int(parts[2]))
+                    return self.send_json(200, {"ok": True})
                 if len(parts) == 3 and parts[:2] == ["api", "login"]:
                     platform.logins.cancel(parts[2])
                     return self.send_json(200, {"ok": True})

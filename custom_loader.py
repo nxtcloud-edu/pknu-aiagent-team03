@@ -10,6 +10,7 @@
 그래서 여기서는 엔진 이름을 쓰지 않는다.
 """
 
+import datetime
 import json
 import os
 import pathlib
@@ -29,6 +30,17 @@ TOOL_RULES = [
     "거절된 도구는 다시 요청하지 않는다. 그 도구 없이 할 수 있는 만큼 한 뒤, 하지 못한 것을 알린다.",
 ]
 
+# 할 일을 바꾸는 방법. 에이전트는 파일을 고치지 않고, 답에 약속한 표시를 적는다. 앱이 표시를 읽어 목록을 바꾼다(todos.py).
+TODO_RULES = [
+    "할 일 목록은 이 플랫폼이 관리한다. 목록을 파일로 만들거나 고치지 않고, 명령도 실행하지 않는다.",
+    "할 일을 바꿀 때는 답에 아래 표시를 한 줄에 하나씩 적는다. 플랫폼이 표시를 읽어 목록을 바꾸고, 화면에서는 표시를 숨긴다.",
+    "`[할일 등록 | 제목 | 마감 날짜]` 새 할 일. 날짜는 YYYY-MM-DD로 쓴다. 마감이 없으면 `[할일 등록 | 제목]`처럼 날짜를 뺀다.",
+    "`[할일 완료 | 제목]` 완료로 옮긴다. `[할일 예정 | 제목]` 예정으로 되돌린다. `[할일 삭제 | 제목]` 목록에서 뺀다.",
+    "제목은 목록에 있는 제목 그대로 쓴다. 제목 안에 `|`와 `]`는 쓰지 않는다.",
+    "표시는 실제로 바꿀 때만 쓴다. 표시를 설명하거나, 앞의 대화에 있는 표시를 다시 쓰지 않는다. 표시 밖에는 무엇을 바꿨는지 한 줄로 알린다.",
+    "\"내일\", \"금요일\"처럼 말한 마감은 오늘 날짜를 기준으로 날짜로 바꿔 쓴다. 기준이 모호하면 먼저 묻는다.",
+]
+TODO_LIST_MAX = 40             # 안내에 넣는 할 일의 수 상한
 DEFAULT_BRAND = {"name": "내 에이전트 플랫폼", "tagline": "", "accent": "#087F87"}
 DECISIONS = ("allow", "deny", "ask")
 HISTORY_MESSAGES = 12          # 다시 연결할 때 보내는 앞의 대화: 최근 메시지 수
@@ -83,16 +95,32 @@ def history_lines(history):
     return lines
 
 
-def preamble(custom=CUSTOM, history=None):
-    """엔진 세션을 열 때 에이전트에게 보내는 플랫폼 안내를 만든다. 업무, 도구 규칙, 앞의 대화가 들어간다.
+def todo_lines(todos):
+    """안내에 넣을 지금의 할 일 줄. 많으면 앞에서 TODO_LIST_MAX개만 넣는다."""
+    lines = []
+    for item in (todos or [])[:TODO_LIST_MAX]:
+        due = f", 마감 {item['due']}" if item.get("due") else ""
+        lines.append(f"- {item['title']} ({item['status']}{due})")
+    if todos and len(todos) > TODO_LIST_MAX:
+        lines.append(f"- …외 {len(todos) - TODO_LIST_MAX}개")
+    return lines
+
+
+def preamble(custom=CUSTOM, history=None, todos=None, today=None):
+    """엔진 세션을 열 때 에이전트에게 보내는 플랫폼 안내를 만든다. 업무, 도구 규칙, 할 일, 앞의 대화가 들어간다.
 
     ACP에는 시스템 프롬프트 칸이 없다. 그래서 플랫폼은 이 글을 첫 질문 앞에 붙인다.
     안내에는 엔진 이름이 들어가지 않는다. 어느 엔진으로 연결해도 같은 안내를 받는다.
     history가 있으면 앞의 대화를 넣는다. 대화 기억이 엔진이 아니라 플랫폼에 있으므로 엔진을 바꿔도 이어진다.
+    todos는 지금의 할 일 목록(todos.py의 항목)이다. 에이전트가 제목을 그대로 쓰도록 알린다.
     """
     lines = ["[플랫폼 안내] 이 플랫폼이 대화를 시작할 때 보내는 글이다.", ""]
     lines += ["## 업무", "", business(custom) or "아직 정하지 않았다. 사용자의 요청에 따른다.", ""]
     lines += ["## 도구를 쓸 때", ""] + [f"- {rule}" for rule in TOOL_RULES] + [""]
+    lines += ["## 할 일 목록", ""] + [f"- {rule}" for rule in TODO_RULES]
+    lines += [f"- 오늘 날짜: {today or datetime.date.today().isoformat()}", ""]
+    current = todo_lines(todos)
+    lines += ["지금의 할 일:", ""] + current + [""] if current else ["지금의 할 일: 없다.", ""]
     past = "\n\n".join(history_lines(history))
     if past:
         lines += ["## 지금까지의 대화", "",

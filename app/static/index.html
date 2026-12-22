@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-  <!-- 화면은 셋으로 나뉜다. 위: 앱 이름과 한 줄 소개(custom/brand.json). 왼쪽: 엔진. 오른쪽: 대화.
-       색은 style.css 맨 위의 토큰에서 바꾼다. 동작은 app.js에 있다. -->
+  <!-- 화면은 위의 탭으로 나뉜다. 대화 탭: 왼쪽 엔진, 오른쪽 대화. 할 일 탭: 예정과 완료 두 칸.
+       맨 위는 앱 이름과 한 줄 소개(custom/brand.json). 색은 style.css 맨 위의 토큰에서 바꾼다. 동작은 app.js에 있다. -->
   <header class="top">
     <div>
       <h1 id="brand-name">내 에이전트 플랫폼</h1>
@@ -17,15 +17,19 @@
     <span id="status" class="pill">대기 중</span>
   </header>
 
-  <main class="layout">
-    <!-- 엔진: 로그인 상태, 로그인, 연결 -->
+  <nav class="tabs" role="tablist" aria-label="화면">
+    <button type="button" role="tab" id="tab-chat" class="tab" data-tab="chat" aria-controls="page-chat" aria-selected="true">대화</button>
+    <button type="button" role="tab" id="tab-todos" class="tab" data-tab="todos" aria-controls="page-todos" aria-selected="false">할 일 <span id="todo-count" class="count" hidden></span></button>
+  </nav>
+
+  <!-- 대화 탭: 엔진(로그인 상태, 로그인, 연결)과 대화(기록, 허락 카드, 입력칸) -->
+  <main id="page-chat" class="layout" role="tabpanel" aria-labelledby="tab-chat">
     <section class="panel">
       <h2>엔진</h2>
       <p class="muted small">로그인한 엔진을 골라 연결합니다. 엔진을 바꿔도 대화는 이어집니다.</p>
       <div id="engine-list" class="engine-list"></div>
     </section>
 
-    <!-- 대화: 기록, 허락 카드, 입력칸 -->
     <section class="panel chat">
       <div class="chat-head">
         <h2>대화</h2>
@@ -37,6 +41,22 @@
         <button type="submit" id="send">보내기</button>
       </form>
     </section>
+  </main>
+
+  <!-- 할 일 탭: 예정과 완료 두 칸. 버튼으로 옮기고, 대화에서 에이전트에게 시켜도 바뀝니다 -->
+  <main id="page-todos" class="todo-page" role="tabpanel" aria-labelledby="tab-todos" hidden>
+    <p class="muted small todo-help">대화에서 "할 일 등록해 줘", "완료로 옮겨 줘"라고 해도 바뀝니다. 여기서는 버튼으로 옮기고 지울 수 있습니다.</p>
+    <p id="todo-error" class="todo-error" hidden></p>
+    <div class="todo-board">
+      <section id="todo-col-open" class="panel">
+        <h2>예정 <span id="todo-open-count" class="count"></span></h2>
+        <ul id="todo-open" class="todo-list"></ul>
+      </section>
+      <section id="todo-col-done" class="panel">
+        <h2>완료 <span id="todo-done-count" class="count"></span></h2>
+        <ul id="todo-done" class="todo-list"></ul>
+      </section>
+    </div>
   </main>
 
   <script src="/static/app.js"></script>

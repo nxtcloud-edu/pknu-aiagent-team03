@@ -3,21 +3,21 @@
    강조색(--accent)은 custom/brand.json의 accent가 덮어쓴다. */
 :root {
   /* 바탕과 면 */
-  --bg: #F4F6F8;          /* 화면 바탕 */
-  --surface: #FFFFFF;     /* 칸과 카드 */
-  --sunken: #EDF1F4;      /* 들어간 곳: 입력칸, 코드, 펼친 글 */
+  --bg: #F6EFE2;          /* 화면 바탕 */
+  --surface: #FFFBF2;     /* 칸과 카드 */
+  --sunken: #EFE6D4;      /* 들어간 곳: 입력칸, 코드, 펼친 글 */
   /* 글자 */
-  --text: #17212B;        /* 본문 */
-  --muted: #5B6B79;       /* 덜 중요한 글 */
+  --text: #2B2118;        /* 본문 */
+  --muted: #7A6A58;       /* 덜 중요한 글 */
   /* 선 */
-  --line: #D5DDE4;
+  --line: #DDD0B8;
   /* 강조. brand.json의 accent가 덮어쓴다 */
-  --accent: #087F87;
+  --accent: #C2571A;
   --on-accent: #FFFFFF;   /* 강조색 위의 글자 */
   /* 상태 */
-  --ok: #1F7A3A;
-  --warn: #A15C07;
-  --error: #B42318;
+  --ok: #2F7A3A;
+  --warn: #9A5B0A;
+  --error: #B3261E;
   /* 위의 색에서 만든 옅은 색. 따로 고치지 않아도 따라 바뀐다 */
   --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
   --ok-soft: color-mix(in srgb, var(--ok) 12%, var(--surface));
@@ -32,15 +32,15 @@
 /* 컴퓨터가 어두운 화면이면 이 토큰을 쓴다 */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0F1419;
-    --surface: #182028;
-    --sunken: #111820;
-    --text: #E6EDF3;
-    --muted: #93A1AE;
-    --line: #2B3742;
-    --ok: #4CC27A;
-    --warn: #E3A341;
-    --error: #F2706A;
+    --bg: #1A1511;
+    --surface: #241D17;
+    --sunken: #17120E;
+    --text: #F1E8DA;
+    --muted: #B3A28E;
+    --line: #3D3329;
+    --ok: #6CC47F;
+    --warn: #E8A94A;
+    --error: #F2766E;
   }
 }
 
@@ -82,6 +82,30 @@ button:disabled { opacity: 0.45; cursor: default; }
   .chat { min-height: 70vh; }
 }
 
+/* 위의 탭: 대화, 할 일 */
+.tabs { display: flex; gap: 4px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.tab { background: transparent; color: var(--muted); border: none; border-bottom: 3px solid transparent; border-radius: 0;
+       padding: 10px 14px; font-size: 15px; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.count { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft);
+         color: var(--accent); font-size: 12px; font-weight: 600; text-align: center; vertical-align: 1px; }
+
+/* 할 일 탭: 예정과 완료 두 칸 */
+.todo-page { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; }
+.todo-help { margin: 0 0 12px; }
+.todo-board { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 760px) { .todo-board { grid-template-columns: 1fr; } .tabs { padding: 0 12px; } }
+.todo-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.todo { padding: 10px 12px; border-radius: 8px; background: var(--sunken); }
+.todo-text { display: flex; flex-direction: column; gap: 2px; font-size: 14px; word-break: break-word; }
+.todo.done .todo-title { text-decoration: line-through; color: var(--muted); }
+.todo .actions { margin-top: 8px; }
+.todo button { font-size: 13px; padding: 5px 10px; }
+.todo button.link { font-size: 12px; padding: 4px; }
+.todo-empty { padding: 4px 2px; background: none; }
+.todo-error { margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; background: var(--error-soft); color: var(--error); font-size: 13px; }
 /* 엔진 카드 */
 .engine-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .engine { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
