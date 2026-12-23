@@ -1,0 +1,16 @@
+# EC2에서 쓴다. DB는 RDS라서 여기에 없다: docker compose -f docker-compose.aws.yml up -d --build
+services:
+  web:                                  # 1. 화면
+    image: nginx:1.28-alpine
+    ports: ["80:80"]
+    volumes:
+      - ./web:/usr/share/nginx/html:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [api]
+    restart: unless-stopped
+  api:                                  # 2. 서버. 포트를 밖으로 열지 않는다
+    build: ./server
+    env_file: .env
+    environment: { DB_SSL_CA: /certs/global-bundle.pem }
+    volumes: ["./global-bundle.pem:/certs/global-bundle.pem:ro"]
+    restart: unless-stopped
