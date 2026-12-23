@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스펙나침반</title>
+<meta name="claude:search" content="나이, 지역, 신분을 넣으면 지원할 수 있는 장학금, 공모전, 대외활동, 자격증, 채용과 인턴, 지원금을 골라 주는 한국어 맞춤 공고 찾기 도구입니다. 대학교를 고르면 교내 장학금도 보여 주고, 취업준비생에게는 채용과 취업 지원금을, 직장인에게는 재직자 지원금과 교육, 자격증을 먼저 보여 줍니다. 흰 머리 가운데에 나침반 로고가 있고, 종류 아이콘과 배너 아래로 공고마다 만든 포스터 카드가 종류마다 옆으로 넘어가며 달력과 즐겨찾기 메뉴가 따로 있어 스펙 관리, 장학금 찾기, 자격증 일정표라고도 부를 수 있습니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Nanum+Myeongjo:wght@800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="finder.css">
+</head>
+<body>
+<div id="view-find">
+<header class="top">
+  <div class="in mast">
+    <h1><button type="button" id="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#1f5fd6"/><circle cx="24" cy="24" r="16.5" fill="#fff"/><path d="M24 10.5v3M24 34.5v3M10.5 24h3M34.5 24h3" stroke="#a9c8ff" stroke-width="2.2" stroke-linecap="round"/><g transform="rotate(40 24 24)"><path d="M24 11 29 24H19z" fill="#ff6b4a"/><path d="M24 37 19 24h10z" fill="#1f5fd6"/></g><circle cx="24" cy="24" r="2.4" fill="#fff"/></svg><span id="brand-name">스펙나침반</span></button></h1>
+    <button type="button" id="account" hidden>로그인</button>
+  </div>
+  <div class="in find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.500 20.500 16 16M18 10.500a7.500 7.500 0 1 1-15 0 7.500 7.500 0 0 1 15 0"/></svg><input id="q" type="search" placeholder="장학금, 공모전, 기관 이름으로 찾기" aria-label="공고 검색"></div>
+</header>
+<nav class="cats" id="cats" aria-label="종류"><div class="in"></div></nav>
+<nav class="tabs" id="tabs" aria-label="메뉴"></nav>
+<main class="in" id="main">
+  <div class="notice" id="due" hidden><p id="due-text"></p><button type="button" id="due-show">보기</button></div>
+  <section class="panel ask" id="me-box" hidden>
+    <h2 id="me-title">어떤 공고를 찾고 있나요?</h2>
+    <p id="brand-tagline"></p>
+    <form id="me">
+      <div class="who" id="who" role="radiogroup" aria-label="신분"></div>
+      <div class="fields">
+        <label>만 나이<input id="age" type="number" inputmode="numeric" min="10" max="100" placeholder="예: 21"></label>
+        <label>사는 곳<select id="region"></select></label>
+        <div class="two" data-for="대학생 휴학생"><label for="school">대학교</label><select id="school"></select><input id="school-own" maxlength="40" autocomplete="off" aria-label="대학교 이름 직접 입력" placeholder="학교 이름을 적어 주세요" hidden></div>
+        <label data-for="대학생 휴학생">학교 종류<select id="years"><option value="4">4년제</option><option value="3">3년제</option><option value="2">2년제</option></select></label>
+        <label class="mid" data-for="대학생 휴학생 취업준비생">학과<input id="major" maxlength="40" placeholder="예: 컴퓨터공학과"></label>
+        <label data-for="대학생 휴학생">계열<select id="field"></select></label>
+        <label data-for="대학생 휴학생"><span id="term">다음 학기</span> 학년<select id="grade"></select></label>
+        <label data-for="대학생 휴학생">평점(4.5 만점)<input id="gpa" type="number" inputmode="decimal" min="0" max="4.5" step="0.01" placeholder="선택"></label>
+        <label data-for="직장인">회사 종류<select id="company"></select></label>
+        <label data-for="직장인">경력(년)<input id="career" type="number" inputmode="numeric" min="0" max="50" placeholder="예: 3"></label>
+        <label data-for="직장인 취업준비생">최종 학력<select id="edu"></select></label>
+        <div class="wide" data-for="직장인 취업준비생"><span class="legend" id="job-label">직종</span><div class="picks" id="job" role="group" aria-labelledby="job-label"></div></div>
+        <div class="wide"><label for="interests">관심사</label><input id="interests" maxlength="120" placeholder="쉼표로 나눠 적거나 아래에서 고릅니다"><div class="picks" id="hot" role="group" aria-label="관심사 고르기"></div><p class="hint">관심사와 맞는 공고가 위로 올라오고, 맞는 자격증이 목록에 더해집니다. 지원 자격 판별에는 쓰지 않습니다.</p></div>
+        <div class="row"><button type="button" id="more">조건 더 넣기</button><button type="button" id="fold" class="main">공고 보러 가기</button></div>
+      </div>
+    </form>
+  </section>
+  <div class="chips" id="chips" role="group" aria-label="내 조건" hidden></div>
+  <div class="kinds" id="bar" role="group" aria-label="바로 가기" hidden></div>
+  <div class="tiles" id="tiles" role="group" aria-label="골라 보기" hidden></div>
+  <div id="rows" hidden></div>
+  <div class="work" id="work">
+    <section class="panel side" id="cal-box" hidden>
+      <h2>마감 달력</h2>
+      <div class="months" id="months" role="group" aria-label="달 고르기"></div>
+      <div class="cal" id="cal"></div>
+    </section>
+    <section id="feed">
+      <div class="head"><div><h2 id="count" aria-live="polite"></h2><p class="sub" id="line" hidden></p></div><div class="row"><button type="button" id="search" hidden>AI로 새 공고 찾기</button><select id="sort" aria-label="순서"><option value="fit">나에게 맞는 순</option><option value="end">마감 빠른 순</option></select></div></div>
+      <div class="picks" id="only" role="group" aria-label="거르기"></div>
+      <div class="notice school" id="school-box" hidden><p id="school-text"></p><div class="row"><button type="button" id="school-find" hidden>AI로 찾기</button><a id="school-link" target="_blank" rel="noopener noreferrer">직접 검색하기</a></div></div>
+      <p class="notice" id="note" role="status" hidden></p>
+      <div id="list"></div>
+    </section>
+  </div>
+  <div id="ends">
+    <button type="button" id="rest" hidden></button>
+    <p class="fresh" id="fresh"></p>
+    <p class="fresh" id="stored"></p>
+  </div>
+</main>
+<footer class="foot" id="foot" hidden><div class="in">
+  <section>
+    <h2>찾는 공고가 목록에 없나요?</h2>
+    <p>학과 게시판이나 단톡방에서 본 공지를 붙여 넣으면 AI가 마감일과 조건을 읽어 내 목록에 넣습니다.</p>
+    <details id="add"><summary>공고 직접 추가</summary>
+      <textarea id="paste" rows="5" aria-label="공지 글" placeholder="공지에 적힌 글을 그대로 붙여 넣습니다"></textarea>
+      <button type="button" id="read">내 목록에 추가</button>
+    </details>
+  </section>
+</div></footer>
+<dialog id="sheet" aria-labelledby="sheet-title"></dialog>
+<dialog id="box" aria-labelledby="box-title">
+  <h2 id="box-title"></h2>
+  <p id="box-text"></p>
+  <form id="sign" hidden>
+    <label id="mail-row">이메일<input id="mail" type="email" autocomplete="email" maxlength="190" placeholder="me@example.com"></label>
+    <label id="code-row" hidden>메일로 받은 숫자 6자리<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+    <div class="row"><button id="sign-go" class="main">숫자 받기</button><button type="button" id="sign-back" hidden>이메일 다시 넣기</button></div>
+  </form>
+  <div id="mine" hidden>
+    <label class="switch" id="alert-row"><input type="checkbox" id="alert"><span id="alert-text"></span></label>
+    <div class="row" id="leave" hidden><button type="button" id="sign-out">로그아웃</button><button type="button" id="erase">계정 지우기</button></div>
+  </div>
+  <p class="notice bad" id="box-note" role="alert" hidden></p>
+  <div class="row end"><button type="button" id="box-close">닫기</button></div>
+</dialog>
+</div>
+<script type="module" src="finder.js"></script>
+</body>
+</html>
