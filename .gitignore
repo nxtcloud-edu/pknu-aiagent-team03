@@ -11,3 +11,7 @@ workspace/*
 # 할 일 목록(사용자의 자료)
 todos.json
 todos.json.tmp
+daybridge.json
+daybridge.json.tmp
+feedback.json
+feedback.json.tmp

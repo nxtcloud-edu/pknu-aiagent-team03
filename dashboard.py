@@ -23,14 +23,18 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 import custom_loader
+import daybridge
 import engines
 from conversations import ConversationError, ConversationStore
 from engines import EngineError
+from daybridge import DayBridgeError, DayBridgeFileError, DayBridgeStore
+from feedback import FeedbackError, FeedbackFileError, FeedbackStore
 from todos import STATUSES, TodoError, TodoStore
 
 ROOT = pathlib.Path(__file__).parent
 STATIC = ROOT / "app" / "static"
-STATIC_TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css"}
+STATIC_TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png"}
+TEXT_TYPES = (".html", ".js", ".css")       # 이 파일들만 글자(charset)를 붙인다. 그림은 붙이지 않는다
 HOST, PORT = "127.0.0.1", 8765
 PERMISSION_WAIT_SECONDS = 300
 LOGIN_WAIT_SECONDS = 900
@@ -214,11 +218,15 @@ class Platform:
     """
 
     def __init__(self, root=ROOT, client_factory=engines.make, status_checker=check_login,
-                 install_checker=lambda engine: engine.installed(), logins=None):
+                 install_checker=lambda engine: engine.installed(), logins=None, today=datetime.date.today):
         self.workspace = pathlib.Path(root) / "workspace"
         self.custom = pathlib.Path(root) / "custom"
         self.store = ConversationStore(pathlib.Path(root) / "conversations")
         self.todos = TodoStore(pathlib.Path(root) / "todos.json")
+        self.today = today
+        self.daybridge = DayBridgeStore(pathlib.Path(root) / "daybridge.json", today)
+        self.feedback = FeedbackStore(pathlib.Path(root) / "feedback.json")
+        self.coach_digest = None     # 엔진에 마지막으로 알린 데이브릿지 기록의 지문. 바뀌면 다음 질문에 새 기록을 붙인다
         self.client_factory = client_factory
         self.status_checker = status_checker
         self.install_checker = install_checker
@@ -304,6 +312,90 @@ class Platform:
             raise ApiError(409, str(error))
         if not found:
             raise ApiError(404, "없는 할 일입니다.")
+
+    # ---- 데이브릿지: 일별 기록, 계산, 패턴 요약 ----
+
+    def _day(self, call, *args, **kwargs):
+        """데이브릿지 저장소를 부르고, 오류를 API 오류로 바꾼다. 입력이 틀리면 400, 기록 파일이 깨졌으면 409."""
+        try:
+            return call(*args, **kwargs)
+        except DayBridgeError as error:
+            raise ApiError(400, str(error))
+        except DayBridgeFileError as error:
+            raise ApiError(409, str(error))
+
+    @staticmethod
+    def _days(query, name="days", default=None, top=366):
+        value = (query.get(name) or [None])[0]
+        if value in (None, ""):
+            return default
+        if not value.isdigit() or not 1 <= int(value) <= top:
+            raise ApiError(400, f"{name}는 1부터 {top}까지의 숫자입니다.")
+        return int(value)
+
+    def day_records(self, query):
+        days = self._days(query)
+        records = self._day(self.daybridge.records, days)
+        return {"today": self.today().isoformat(), "records": list(reversed(records))}     # 새 날짜가 먼저
+
+    def day_record(self, day):
+        record = self._day(self.daybridge.get, day)
+        if record is None:
+            raise ApiError(404, "그 날의 기록이 없습니다.")
+        return record
+
+    def day_update(self, day, body):
+        record, created = self._day(self.daybridge.update, day, body)
+        return (201 if created else 200), record
+
+    def day_delete(self, day):
+        if not self._day(self.daybridge.delete, day):
+            raise ApiError(404, "그 날의 기록이 없습니다.")
+
+    def day_calc(self, query):
+        wake = (query.get("wake") or [""])[0]
+        day = (query.get("date") or [self.today().isoformat()])[0]
+        score = (query.get("score") or [None])[0]
+        if score is not None and not (score.isdigit() and 1 <= int(score) <= 5):
+            raise ApiError(400, "score는 1부터 5까지의 숫자입니다.")
+        if not wake:
+            raise ApiError(400, "wake(내일 기상 시각, HH:MM)가 필요합니다.")
+        score = int(score) if score else None
+        return {"date": day, "wake": self._day(daybridge.parse_time, wake), "calc": self._day(daybridge.calc, day, wake),
+                "plan": self._day(daybridge.plan, day, wake, score)}
+
+    def day_summary(self, query):
+        return self._day(self.daybridge.summary, self._days(query, default=daybridge.SUMMARY_DAYS))
+
+    def day_context(self):
+        return {"today": self.today().isoformat(), "text": self._day(self.daybridge.context_text)}
+
+    def day_seed(self):
+        added, skipped = self._day(self.daybridge.seed)
+        return {"added": added, "skipped": skipped}
+
+    def day_reset(self, body):
+        if body.get("confirm") is not True:
+            raise ApiError(400, "모든 기록을 지우고 예시로 되돌립니다. {\"confirm\": true}를 보내 확인합니다.")
+        self._day(self.daybridge.reset)
+        return {"ok": True}
+
+    # ---- 피드백 ----
+
+    def _feedback(self, call, *args):
+        try:
+            return call(*args)
+        except FeedbackError as error:
+            raise ApiError(400, str(error))
+        except FeedbackFileError as error:
+            raise ApiError(409, str(error))
+
+    def feedback_list(self):
+        items = self._feedback(self.feedback.list)
+        return {"count": len(items), "items": items}
+
+    def feedback_add(self, body):
+        return self._feedback(self.feedback.add, body)
 
     # ---- 대화 ----
 
@@ -395,7 +487,7 @@ class Platform:
                 with self.lock:
                     self.state = "busy"
                 self._status()
-            result = client.send(text)
+            result = client.send(self._with_coach_update(text) if reuse else text)
         except Exception as error:  # 엔진 오류든 코드의 버그든 기록하고, 다음 질문을 받을 수 있게 한다
             partial = "".join(self.partial).strip()
             if partial:
@@ -408,7 +500,7 @@ class Platform:
             "tools": [tool_line(t) for t in result.tools], "refused": [tool_line(t) for t in result.refused],
             "notices": result.notices})
         if result.stop == "done":
-            self._apply_todo_marks(conversation_id, result.text)
+            self._apply_marks(conversation_id, result.text)
         with self.lock:
             self.state = "ready"
         self.log.add(type="done", stop=result.stop, stopLabel=result.stop_label, usage=result.usage_text,
@@ -417,7 +509,11 @@ class Platform:
 
     def _open(self, conversation_id, engine, history):
         """엔진 세션을 새로 연다. 첫 질문에 붙일 플랫폼 안내에 앞의 대화(history)를 넣는다."""
-        preamble = custom_loader.preamble(self.custom, history, self._todo_items())
+        coach = self._coach_text()
+        with self.lock:
+            self.coach_digest = daybridge.digest(coach)
+        preamble = custom_loader.preamble(self.custom, history, self._todo_items(), self.today().isoformat(),
+                                          coach.splitlines())
         client = self.client_factory(engine, self.workspace, on_text=self._on_text, on_tool=self._on_tool,
                                      on_permission=self._ask, on_notice=self._on_notice, preamble=preamble)
         try:
@@ -432,20 +528,50 @@ class Platform:
         self.log.add(type="preamble", engine=engine, text=preamble, history=carried)
         return client
 
-    def _apply_todo_marks(self, conversation_id, text):
-        """답에 든 할 일 표시를 목록에 적용하고, 한 일을 대화에 알림으로 남긴다. 화면은 사건 `todos`로 목록을 다시 읽는다."""
+    def _coach_text(self):
+        """엔진에 알릴 데이브릿지의 지금 기록과 계산 결과. 기록 파일을 읽지 못하면 그 사실을 알린다."""
         try:
-            results = self.todos.apply(text)
-        except TodoError as error:
-            results = [(f"할 일 목록을 고치지 못했습니다: {error}", False)]
+            return self.daybridge.context_text()
+        except DayBridgeFileError as error:
+            return f"기록 파일을 읽지 못했다: {error}"
+
+    def _with_coach_update(self, text):
+        """열어 둔 세션에 질문을 보낼 때, 마지막으로 알린 뒤 기록이 바뀌었으면 새 기록과 계산 결과를 질문 앞에 붙인다.
+
+        표시를 저장한 차례의 답에는 새 계산 결과가 없다. 그래서 다음 질문부터 알린다.
+        """
+        coach = self._coach_text()
+        with self.lock:
+            changed = daybridge.digest(coach) != self.coach_digest
+            self.coach_digest = daybridge.digest(coach)
+        if not changed:
+            return text
+        return ("[플랫폼 상태 갱신] 데이브릿지 기록이 바뀌었다. 지금의 기록과 계산 결과다.\n\n"
+                f"{coach}\n\n{custom_loader.PREAMBLE_END}\n{text}")
+
+    def _apply_marks(self, conversation_id, text):
+        """답에 든 할 일 표시와 데이브릿지 표시를 적용하고, 한 일을 대화에 알림으로 남긴다.
+
+        화면은 사건 `todos`로 할 일을 다시 읽는다. 사건 `daybridge`는 기록이 바뀌었다는 뜻이다.
+        """
+        results, changed = [], set()
+        for name, apply, error_type in (("todos", self.todos.apply, TodoError),
+                                        ("daybridge", self.daybridge.apply, (DayBridgeFileError,))):
+            try:
+                found = apply(text)
+            except error_type as error:
+                found = [(f"{'할 일 목록' if name == 'todos' else '데이브릿지 기록'}을 고치지 못했습니다: {error}", False)]
+            if found:
+                changed.add(name)
+            results += found
         if not results:
             return
         failed = any(not ok for _, ok in results)
         note = {"role": "note", "text": "\n".join(line for line, _ in results), "error": failed}
         self._record(conversation_id, note)
         self.log.add(type="note", text=note["text"], error=failed)
-        self.log.add(type="todos")
-
+        for name in sorted(changed):
+            self.log.add(type=name)
     def _fail(self, conversation_id, error):
         self._record(conversation_id, {"role": "note", "text": f"오류: {error}", "error": True})
         with self.lock:
@@ -548,7 +674,8 @@ def make_handler(platform):
         def send_file(self, path):
             data = path.read_bytes()
             self.send_response(200)
-            self.send_header("Content-Type", STATIC_TYPES.get(path.suffix, "text/plain") + "; charset=utf-8")
+            kind = STATIC_TYPES.get(path.suffix, "text/plain")
+            self.send_header("Content-Type", kind + ("; charset=utf-8" if path.suffix in TEXT_TYPES or kind == "text/plain" else ""))
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -574,6 +701,10 @@ def make_handler(platform):
                     return self.send_json(200, platform.conversation())
                 if parts == ["api", "todos"]:
                     return self.send_json(200, platform.todo_list())
+                if parts == ["api", "feedback"]:
+                    return self.send_json(200, platform.feedback_list())
+                if parts[:2] == ["api", "daybridge"]:
+                    return self.send_json(200, self.daybridge_get(parts[2:], parse_qs(urlparse(self.path).query)))
                 if parts == ["api", "events"]:
                     query = parse_qs(urlparse(self.path).query)
                     after = int(query.get("after", ["0"])[0] or 0)
@@ -587,6 +718,19 @@ def make_handler(platform):
             except ApiError as error:
                 self.send_json(error.status, {"error": str(error)})
 
+        def daybridge_get(self, parts, query):
+            if parts == ["records"]:
+                return platform.day_records(query)
+            if len(parts) == 2 and parts[0] == "records":
+                return platform.day_record(parts[1])
+            if parts == ["summary"]:
+                return platform.day_summary(query)
+            if parts == ["calc"]:
+                return platform.day_calc(query)
+            if parts == ["context"]:
+                return platform.day_context()
+            raise ApiError(404, "없는 주소입니다.")
+
         def do_POST(self):
             parts = self.parts()
             try:
@@ -599,6 +743,15 @@ def make_handler(platform):
                 if parts == ["api", "prompt"]:
                     platform.prompt(body.get("text"))
                     return self.send_json(202, {"ok": True})
+                if len(parts) == 4 and parts[:3] == ["api", "daybridge", "records"]:
+                    status, record = platform.day_update(parts[3], body)
+                    return self.send_json(status, record)
+                if parts == ["api", "feedback"]:
+                    return self.send_json(201, platform.feedback_add(body))
+                if parts == ["api", "daybridge", "seed"]:
+                    return self.send_json(200, platform.day_seed())
+                if parts == ["api", "daybridge", "reset"]:
+                    return self.send_json(200, platform.day_reset(body))
                 if len(parts) == 3 and parts[:2] == ["api", "todos"] and parts[2].isdigit():
                     return self.send_json(200, platform.todo_status(int(parts[2]), body.get("status")))
                 if len(parts) == 3 and parts[:2] == ["api", "permissions"] and parts[2].isdigit():
@@ -620,6 +773,9 @@ def make_handler(platform):
         def do_DELETE(self):
             parts = self.parts()
             try:
+                if len(parts) == 4 and parts[:3] == ["api", "daybridge", "records"]:
+                    platform.day_delete(parts[3])
+                    return self.send_json(200, {"ok": True})
                 if len(parts) == 3 and parts[:2] == ["api", "todos"] and parts[2].isdigit():
                     platform.todo_delete(int(parts[2]))
                     return self.send_json(200, {"ok": True})

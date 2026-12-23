@@ -3,61 +3,378 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>내 에이전트 플랫폼</title>
+<title>데이브릿지 — 수면·기상 코치</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/static/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
 <link rel="stylesheet" href="/static/style.css">
+<!-- 화면 테마(아침·밤)는 깜빡임 없이 바로 정하려고 맨 위에서 읽는다 -->
+<script src="/static/theme.js"></script>
 </head>
 <body>
-  <!-- 화면은 위의 탭으로 나뉜다. 대화 탭: 왼쪽 엔진, 오른쪽 대화. 할 일 탭: 예정과 완료 두 칸.
-       맨 위는 앱 이름과 한 줄 소개(custom/brand.json). 색은 style.css 맨 위의 토큰에서 바꾼다. 동작은 app.js에 있다. -->
-  <header class="top">
-    <div>
-      <h1 id="brand-name">내 에이전트 플랫폼</h1>
-      <p id="brand-tagline" class="muted"></p>
+  <!-- 그림(마스코트, 로고, 아이콘)은 아래 한 곳에 모아 두고 <use>로 가져다 쓴다. 외부 이미지와 아이콘 패키지는 쓰지 않는다 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <mask id="moon-cut"><rect width="64" height="64" fill="#fff"/><circle cx="44" cy="25" r="17" fill="#000"/></mask>
+    </defs>
+    <!-- 아침 마스코트: 머리띠를 한 웃는 해님 -->
+    <symbol id="m-sun" viewBox="0 0 64 64">
+      <g stroke="#F2B04C" stroke-width="3" stroke-linecap="round" fill="none">
+        <path d="M32 3v6M32 55v6M3 32h6M55 32h6M11.5 11.5l4.2 4.2M48.3 48.3l4.2 4.2M11.5 52.5l4.2-4.2M48.3 15.7l4.2-4.2"/>
+      </g>
+      <circle cx="32" cy="32" r="17" fill="#FFD983" stroke="#F2B04C" stroke-width="2"/>
+      <path d="M15.4 27.5c5-5 28.2-5 33.2 0l-.9 5c-5-3.4-26.4-3.4-31.4 0z" fill="#7DB8C4"/>
+      <path d="M47.5 27l7.5-3.5-1.5 7.5z" fill="#7DB8C4"/>
+      <circle cx="26" cy="36" r="1.9" fill="#4A3B33"/><circle cx="38" cy="36" r="1.9" fill="#4A3B33"/>
+      <circle cx="22.4" cy="40" r="2.6" fill="#F4A58A" opacity=".75"/><circle cx="41.6" cy="40" r="2.6" fill="#F4A58A" opacity=".75"/>
+      <path d="M27.5 41q4.5 4 9 0" fill="none" stroke="#4A3B33" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <!-- 밤 마스코트: 잠옷 모자를 쓴 초승달 -->
+    <symbol id="m-moon" viewBox="0 0 64 64">
+      <circle cx="30" cy="35" r="21" fill="#F5E6A8" mask="url(#moon-cut)"/>
+      <path d="M11 29c1-15 17-22 33-17l-5 15c-8-3-19-3-28 2z" fill="#8FA2E8"/>
+      <path d="M10.5 29.5c9-5 20-5.500 29-2" stroke="#EEF1FF" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+      <circle cx="46" cy="10.500" r="4.300" fill="#F4A58A"/>
+      <path d="M17.500 39.500q2.600 2.800 5.200 0M26.500 41.500q2.600 2.800 5.200 0" fill="none" stroke="#4A3B33" stroke-width="1.900" stroke-linecap="round"/>
+      <circle cx="16.500" cy="44" r="2.300" fill="#F4A58A" opacity=".7"/>
+      <path d="M21.500 46q3 2.600 6 0" fill="none" stroke="#4A3B33" stroke-width="1.800" stroke-linecap="round"/>
+      <path d="M53 38l1.300 2.900 2.900 1.300-2.900 1.300-1.300 2.900-1.300-2.900-2.900-1.300 2.900-1.300z" fill="#CFD8FF"/>
+      <path d="M56 22l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="#CFD8FF" opacity=".8"/>
+    </symbol>
+    <!-- 로고: 다리 위의 해와 달 -->
+    <symbol id="logo-sun" viewBox="0 0 48 40">
+      <g stroke="#F2B04C" stroke-width="2.400" stroke-linecap="round" fill="none"><path d="M24 2.500v5M9.500 8.500l3.500 3.500M38.500 8.500L35 12M3 21h5M40 21h5"/></g>
+      <path d="M12.500 25a11.500 11.500 0 0 1 23 0z" fill="#FFD983" stroke="#F2B04C" stroke-width="1.800"/>
+      <path d="M3 34q21-18 42 0" fill="none" stroke="#9B7B5F" stroke-width="2.800" stroke-linecap="round"/>
+      <path d="M2 34h44M12 34v4M24 34v4M36 34v4" stroke="#9B7B5F" stroke-width="2.400" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="logo-moon" viewBox="0 0 48 40">
+      <mask id="logo-cut"><rect width="48" height="40" fill="#fff"/><circle cx="29" cy="12" r="10" fill="#000"/></mask>
+      <circle cx="22" cy="17" r="12.500" fill="#F5E6A8" mask="url(#logo-cut)"/>
+      <path d="M40 6l.8 1.800 1.800.8-1.800.8-.8 1.800-.8-1.800-1.800-.8 1.800-.8z" fill="#CFD8FF"/>
+      <path d="M3 34q21-18 42 0" fill="none" stroke="#9FB0F0" stroke-width="2.800" stroke-linecap="round"/>
+      <path d="M2 34h44M12 34v4M24 34v4M36 34v4" stroke="#9FB0F0" stroke-width="2.400" stroke-linecap="round"/>
+    </symbol>
+    <!-- 아이콘 -->
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.800"/><path fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" d="M19.400 15a1.650 1.650 0 0 0 .33 1.820l.06.060a2 2 0 0 1 0 2.830 2 2 0 0 1-2.830 0l-.06-.06a1.650 1.650 0 0 0-1.820-.33 1.650 1.650 0 0 0-1 1.510V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.650 1.650 0 0 0 9 19.400a1.650 1.650 0 0 0-1.820.33l-.06.060a2 2 0 0 1-2.830 0 2 2 0 0 1 0-2.830l.06-.06a1.650 1.650 0 0 0 .33-1.820 1.650 1.650 0 0 0-1.510-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.650 1.650 0 0 0 4.600 9a1.650 1.650 0 0 0-.33-1.820l-.06-.06a2 2 0 0 1 0-2.830 2 2 0 0 1 2.830 0l.06.06a1.650 1.650 0 0 0 1.820.33H9a1.650 1.650 0 0 0 1-1.510V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.650 1.650 0 0 0 1 1.510 1.650 1.650 0 0 0 1.820-.33l.06-.06a2 2 0 0 1 2.830 0 2 2 0 0 1 0 2.830l-.06.06a1.650 1.650 0 0 0-.33 1.820V9a1.650 1.650 0 0 0 1.510 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.650 1.650 0 0 0-1.510 1z"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11.500L21 3l-6.500 18-3.500-7.500zM11 13.500L21 3" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.500" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M9 4V3h6v1M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="7" width="15" height="10" rx="2.500" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M20.500 10.500v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="5" y="9" width="3" height="6" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-bowl" viewBox="0 0 64 64">
+      <path d="M44 6L33 27" stroke="#B98B55" stroke-width="3" stroke-linecap="round"/><ellipse cx="46" cy="5" rx="4" ry="2.600" transform="rotate(-30 46 5)" fill="#D9B27C"/>
+      <path d="M7 30h50c0 14-10 25-25 25S7 44 7 30z" fill="#F6E3C0" stroke="#C99A5C" stroke-width="2"/>
+      <ellipse cx="32" cy="30" rx="25" ry="5.500" fill="#EAD4A0" stroke="#C99A5C" stroke-width="2"/>
+      <circle cx="26" cy="29" r="2" fill="#8FBF8A"/><circle cx="35" cy="31" r="1.800" fill="#8FBF8A"/><circle cx="41" cy="28.500" r="1.500" fill="#E9A57F"/>
+    </symbol>
+  </svg>
+
+  <!-- 살아 움직이는 배경: 화면 뒤에 고정된 층. 누르거나 고를 수 없고(pointer-events: none) 본문보다 뒤에 있다.
+       아침에는 햇살·하늘·민트 빛무리와 떠다니는 빛 알갱이, 밤에는 반짝이는 별과 오로라와 가끔 지나가는 유성 하나.
+       위에 아주 옅은 그레인(노이즈)을 얹는다. 움직임 줄이기를 켠 사용자에게는 멈춘 배경이다 -->
+  <div class="sky" aria-hidden="true">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+    <div class="glow g3"></div>
+    <div class="motes"></div>
+    <div class="stars s1"></div>
+    <div class="stars s2"></div>
+    <div class="stars s3"></div>
+    <div class="aurora a1"></div>
+    <div class="aurora a2"></div>
+    <div class="meteor"></div>
+    <svg class="grain" width="100%" height="100%" preserveAspectRatio="none">
+      <filter id="grain-noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+      <rect width="100%" height="100%" filter="url(#grain-noise)"/>
+    </svg>
+  </div>
+
+  <!-- 맨 위 첫 줄: 가운데 큰 브랜드, 오른쪽 끝에 상태와 설정. 1fr auto 1fr 칸으로 브랜드가 한가운데에 놓인다 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="top-spacer" aria-hidden="true"></div>
+      <div id="brand" class="brand">
+        <svg class="logo only-morning" viewBox="0 0 48 40" aria-hidden="true"><use href="#logo-sun"/></svg>
+        <svg class="logo only-night" viewBox="0 0 48 40" aria-hidden="true"><use href="#logo-moon"/></svg>
+        <div class="brand-text"><b id="brand-name">데이브릿지</b><span>DayBridge</span></div>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="status" class="pill status" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings" data-state="idle">대기 중</button>
+        <button type="button" id="settings-open" class="settings-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gear"/></svg>설정
+        </button>
+      </div>
     </div>
-    <span id="status" class="pill">대기 중</span>
+    <!-- 설정 팝오버: 상태 배지와 설정 버튼 어느 쪽을 눌러도 열린다. 화면 테마와 엔진 연결이 들어 있다 -->
+    <div id="settings" class="popover" role="dialog" aria-labelledby="settings-title" hidden>
+      <div class="popover-head">
+        <h2 id="settings-title">설정</h2>
+        <button type="button" id="settings-close" class="icon-btn" aria-label="설정 닫기"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <section class="popover-section">
+        <h3>화면 테마</h3>
+        <div id="theme-toggle" class="segment" role="group" aria-label="화면 테마">
+          <button type="button" data-theme-mode="auto" aria-pressed="true">자동</button>
+          <button type="button" data-theme-mode="night" aria-pressed="false">밤</button>
+          <button type="button" data-theme-mode="morning" aria-pressed="false">아침</button>
+        </div>
+        <p class="hint">자동은 06:00~18:59에 아침, 19:00~05:59에 밤 테마입니다.</p>
+      </section>
+      <section class="popover-section">
+        <h3>엔진 연결</h3>
+        <div id="engine-list" class="engine-list"></div>
+      </section>
+    </div>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="화면">
-    <button type="button" role="tab" id="tab-chat" class="tab" data-tab="chat" aria-controls="page-chat" aria-selected="true">대화</button>
-    <button type="button" role="tab" id="tab-todos" class="tab" data-tab="todos" aria-controls="page-todos" aria-selected="false">할 일 <span id="todo-count" class="count" hidden></span></button>
+  <!-- 맨 위 둘째 줄: 세 탭. 브랜드보다 작고 가볍다. 스크롤하면 이 줄만 위에 얇게 붙어 있다 -->
+  <nav class="tabbar" aria-label="화면">
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-chat" class="tab" data-tab="chat" aria-controls="page-chat" aria-selected="true">대화</button>
+      <button type="button" role="tab" id="tab-plan" class="tab" data-tab="plan" aria-controls="page-plan" aria-selected="false">오늘 플랜</button>
+      <button type="button" role="tab" id="tab-log" class="tab" data-tab="log" aria-controls="page-log" aria-selected="false">기록·패턴</button>
+    </div>
   </nav>
 
-  <!-- 대화 탭: 엔진(로그인 상태, 로그인, 연결)과 대화(기록, 허락 카드, 입력칸) -->
-  <main id="page-chat" class="layout" role="tabpanel" aria-labelledby="tab-chat">
-    <section class="panel">
-      <h2>엔진</h2>
-      <p class="muted small">로그인한 엔진을 골라 연결합니다. 엔진을 바꿔도 대화는 이어집니다.</p>
-      <div id="engine-list" class="engine-list"></div>
-    </section>
-
-    <section class="panel chat">
-      <div class="chat-head">
-        <h2>대화</h2>
-        <button type="button" id="new-chat" class="ghost">새 대화</button>
+  <!-- 대화 탭: 왼쪽 대화(약 70%), 오른쪽 오늘 기록 체크와 다음 마감 카운트다운(약 30%) -->
+  <main id="page-chat" class="page chat-page" role="tabpanel" aria-labelledby="tab-chat">
+    <section class="card chat-card">
+      <div class="chat-top">
+        <span class="mascot" aria-hidden="true">
+          <svg class="only-morning" viewBox="0 0 64 64"><use href="#m-sun"/></svg>
+          <svg class="only-night" viewBox="0 0 64 64"><use href="#m-moon"/></svg>
+        </span>
+        <div class="chat-title">
+          <h1>수면 코치와 대화</h1>
+          <p class="sub">나에게 맞춘 다정한 수면 코칭</p>
+        </div>
+        <div class="chat-top-right">
+          <span class="badge streak" data-streak hidden></span>
+          <button type="button" id="new-chat" class="btn-outline"><span>새 대화</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+        </div>
+      </div>
+      <div id="legacy-note" class="notice" hidden>
+        <span>이전 실습의 할 일 대화가 남아 있습니다. 수면·식단 코칭은 "새 대화"로 시작하면 깔끔합니다.</span>
+        <button type="button" id="legacy-new" class="btn-outline">새 대화로 시작</button>
       </div>
       <div id="log" class="log"></div>
+      <div id="quick-chips" class="quick" aria-label="빠른 질문">
+        <button type="button" class="chip-btn" data-quick="오늘 저녁 뭐 먹을까?">오늘 저녁 뭐 먹을까?</button>
+        <button type="button" class="chip-btn" data-quick="카페인 마감 확인">카페인 마감 확인</button>
+        <button type="button" class="chip-btn" data-quick="내 패턴 요약해 줘">내 패턴 요약해 줘</button>
+      </div>
       <form id="composer" class="composer">
-        <textarea id="text" rows="2" placeholder="맡길 일을 적어 주세요. Enter로 보내고, Shift+Enter로 줄을 바꿉니다."></textarea>
-        <button type="submit" id="send">보내기</button>
+        <textarea id="text" rows="1" placeholder="점심, 카페인, 내일 기상 시각 등을 편하게 말해 주세요." aria-label="코치에게 보낼 말"></textarea>
+        <button type="submit" id="send" class="btn-primary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-send"/></svg>보내기</button>
       </form>
     </section>
+
+    <aside class="side">
+      <section class="card mini">
+        <h2 class="mini-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clip"/></svg>오늘 기록 체크</h2>
+        <div id="check-chips" class="check-chips"></div>
+      </section>
+      <section class="card mini">
+        <h2 class="mini-title">다음 마감 카운트다운</h2>
+        <div id="countdown" class="countdown"></div>
+      </section>
+    </aside>
   </main>
 
-  <!-- 할 일 탭: 예정과 완료 두 칸. 버튼으로 옮기고, 대화에서 에이전트에게 시켜도 바뀝니다 -->
-  <main id="page-todos" class="todo-page" role="tabpanel" aria-labelledby="tab-todos" hidden>
-    <p class="muted small todo-help">대화에서 "할 일 등록해 줘", "완료로 옮겨 줘"라고 해도 바뀝니다. 여기서는 버튼으로 옮기고 지울 수 있습니다.</p>
-    <p id="todo-error" class="todo-error" hidden></p>
-    <div class="todo-board">
-      <section id="todo-col-open" class="panel">
-        <h2>예정 <span id="todo-open-count" class="count"></span></h2>
-        <ul id="todo-open" class="todo-list"></ul>
-      </section>
-      <section id="todo-col-done" class="panel">
-        <h2>완료 <span id="todo-done-count" class="count"></span></h2>
-        <ul id="todo-done" class="todo-list"></ul>
-      </section>
+  <!-- 오늘 플랜 탭: 왼쪽 플랜(약 70%), 오른쪽 체크리스트·어제와 비교·내일 기상 목표(약 30%) -->
+  <main id="page-plan" class="page plan-page" role="tabpanel" aria-labelledby="tab-plan" hidden>
+    <div class="page-head">
+      <h1>오늘 플랜 <span id="plan-day-label" class="day-label"></span></h1>
+      <label class="inline-field">날짜 <input type="date" id="plan-date"></label>
+    </div>
+    <p id="plan-error" class="notice error" hidden></p>
+    <div class="two-col">
+      <div class="col-main">
+        <section class="card banner">
+          <div class="banner-body">
+            <h2 id="plan-headline">오늘 플랜을 준비하고 있어요</h2>
+            <div id="plan-badges" class="badges"></div>
+            <p id="plan-line" class="sub"></p>
+          </div>
+          <span class="mascot big" aria-hidden="true">
+            <svg class="only-morning" viewBox="0 0 64 64"><use href="#m-sun"/></svg>
+            <svg class="only-night" viewBox="0 0 64 64"><use href="#m-moon"/></svg>
+          </span>
+        </section>
+
+        <section class="card">
+          <h3 class="card-title">오늘의 수면 타임라인
+            <button type="button" id="plan-help" class="help" aria-expanded="true" aria-controls="plan-tip" aria-label="수면 타임라인 설명 접기·펼치기">?</button>
+          </h3>
+          <p id="plan-tip" class="tip">💡 사람은 보통 90분 단위로 깊은 잠과 얕은 잠을 오가요. 주기가 딱 끝날 때 깨야 개운해서, 잠드는 시간 15분을 더해 역산했어요.</p>
+          <ol id="plan-timeline" class="timeline"></ol>
+        </section>
+
+        <div id="plan-tiles" class="tiles5"></div>
+
+        <section class="card">
+          <h3 class="card-title">오늘의 저녁 추천</h3>
+          <div id="plan-dinner" class="dinner"></div>
+        </section>
+
+        <details id="plan-form-card" class="card form-card">
+          <summary>기록 입력·수정</summary>
+          <p class="sub">대화로 알려 주어도 저장되고, 여기서 직접 고쳐도 됩니다. 저장하면 위의 시각이 다시 계산됩니다.</p>
+          <form id="plan-form" class="form-grid">
+            <label>점심 <input type="text" id="f-lunch" maxlength="100" placeholder="예: 비빔밥"></label>
+            <label>저녁 <input type="text" id="f-dinner" maxlength="100" placeholder="예: 두부 야채죽"></label>
+            <label>내일 기상 시각 <input type="time" id="f-wake"></label>
+            <label>실제 취침 시각 (선택) <input type="time" id="f-bed"></label>
+            <label>상쾌함 점수
+              <select id="f-score">
+                <option value="">선택 안 함</option>
+                <option value="1">1점 · 매우 피곤</option>
+                <option value="2">2점 · 피곤</option>
+                <option value="3">3점 · 보통</option>
+                <option value="4">4점 · 개운</option>
+                <option value="5">5점 · 아주 개운</option>
+              </select>
+            </label>
+            <div class="checks">
+              <label class="check"><input type="checkbox" id="f-nap"> 낮잠을 잤어요</label>
+              <label class="check"><input type="checkbox" id="f-exercise"> 운동을 했어요</label>
+            </div>
+            <fieldset class="wide">
+              <legend>카페인</legend>
+              <div id="f-caffeine" class="caffeine-rows"></div>
+              <button type="button" id="f-caffeine-add" class="btn-outline">카페인 추가</button>
+            </fieldset>
+            <fieldset class="wide">
+              <legend>코칭 결과 (모두 비워 두면 지웁니다)</legend>
+              <div class="coach-fields">
+                <select id="f-coach-kind" aria-label="코칭 구분">
+                  <option value="">없음</option>
+                  <option value="추천">추천 저녁 메뉴</option>
+                  <option value="피하기">피할 음식</option>
+                </select>
+                <input type="text" id="f-coach-menu" maxlength="100" placeholder="메뉴나 음식" aria-label="코칭 메뉴">
+                <input type="text" id="f-coach-reason" maxlength="150" placeholder="한 줄 이유" aria-label="코칭 이유">
+                <input type="text" id="f-coach-avoid" maxlength="100" placeholder="함께 피할 음식 (선택)" aria-label="함께 피할 음식">
+              </div>
+            </fieldset>
+            <div class="actions wide">
+              <button type="submit" id="plan-save" class="btn-primary">저장</button>
+              <span id="plan-msg" class="hint" role="status"></span>
+            </div>
+          </form>
+        </details>
+      </div>
+
+      <aside class="col-side">
+        <section class="card mini">
+          <h2 class="mini-title"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clip"/></svg>오늘의 수면 체크리스트</h2>
+          <ul id="plan-checklist" class="checklist"></ul>
+        </section>
+        <section class="card mini">
+          <h2 class="mini-title">어제와 비교</h2>
+          <div id="plan-compare" class="compare"></div>
+        </section>
+        <section class="card mini">
+          <h2 class="mini-title">⏰ 내일 기상 목표</h2>
+          <div id="plan-wake" class="wake-goal">-</div>
+          <div class="btn-row">
+            <button type="button" id="plan-wake-edit" class="btn-outline">직접 수정하기</button>
+            <button type="button" id="plan-wake-chat" class="btn-primary">대화에서 수정하기</button>
+          </div>
+        </section>
+      </aside>
     </div>
   </main>
+
+  <!-- 기록·패턴 탭: 왼쪽 점수 추이와 최근 기록, 오른쪽 2×2 패턴 요약 -->
+  <main id="page-log" class="page log-page" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <div class="page-head">
+      <div>
+        <h1>기록 · 패턴 분석</h1>
+        <p class="sub">나의 수면과 일상 리듬을 돌아봐요</p>
+      </div>
+      <div class="badges">
+        <span class="badge streak" data-streak hidden></span>
+        <span class="badge" id="log-avg"></span>
+      </div>
+    </div>
+    <p id="log-error" class="notice error" hidden></p>
+    <div class="two-col even">
+      <div class="col-main">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h3 class="card-title">최근 7일 상쾌함 점수 추이</h3>
+              <p class="sub">1~5점</p>
+            </div>
+            <ul id="trend-legend" class="legend" aria-label="색 범례">
+              <li><span class="swatch high"></span>상쾌함 높음</li>
+              <li><span class="swatch mid"></span>보통</li>
+              <li><span class="swatch low"></span>낮음</li>
+            </ul>
+          </div>
+          <div id="trend" class="bars" role="img" aria-label="최근 7일 상쾌함 점수 막대 그래프"></div>
+        </section>
+        <section class="card">
+          <h3 class="card-title">최근 기록 (최근 3일)</h3>
+          <ul id="day-records" class="day-list"></ul>
+          <div class="right"><button type="button" id="day-reset" class="btn-outline small">예시 3일치로 되돌리기</button></div>
+        </section>
+      </div>
+      <aside class="col-side">
+        <section class="card">
+          <h3 class="card-title">내 수면 패턴 요약</h3>
+          <div id="pattern-grid" class="pattern-grid"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 맨 아래: 피드백 보내기. 누르면 폼이 펼쳐지고, 보낸 의견은 POST /api/feedback으로 저장된다 -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <b>데이브릿지</b>
+        <span>오늘과 내일을 잇는 수면·기상 코치</span>
+      </div>
+      <details id="feedback" class="feedback">
+        <summary id="feedback-toggle"><span>💌 피드백 보내기</span><span class="sub">불편했던 점, 바라는 기능을 알려 주세요</span></summary>
+        <form id="feedback-form" class="feedback-form" novalidate>
+          <fieldset class="fb-kinds">
+            <legend>유형</legend>
+            <label class="pick"><input type="radio" name="fb-kind" value="불편·버그" checked> 불편·버그</label>
+            <label class="pick"><input type="radio" name="fb-kind" value="기능 제안"> 기능 제안</label>
+            <label class="pick"><input type="radio" name="fb-kind" value="디자인·기타"> 디자인·기타</label>
+          </fieldset>
+          <fieldset class="fb-rating">
+            <legend>만족도 <span class="hint-inline">(선택)</span></legend>
+            <label class="face"><input type="radio" name="fb-rating" value="1"><span aria-hidden="true">😣</span><small>1</small><span class="sr">1점 매우 불만</span></label>
+            <label class="face"><input type="radio" name="fb-rating" value="2"><span aria-hidden="true">😕</span><small>2</small><span class="sr">2점 불만</span></label>
+            <label class="face"><input type="radio" name="fb-rating" value="3"><span aria-hidden="true">😐</span><small>3</small><span class="sr">3점 보통</span></label>
+            <label class="face"><input type="radio" name="fb-rating" value="4"><span aria-hidden="true">🙂</span><small>4</small><span class="sr">4점 만족</span></label>
+            <label class="face"><input type="radio" name="fb-rating" value="5"><span aria-hidden="true">😍</span><small>5</small><span class="sr">5점 매우 만족</span></label>
+          </fieldset>
+          <label class="fb-field"><span class="fb-label">피드백 내용 <span class="req">필수</span></span>
+            <textarea id="fb-message" rows="4" maxlength="2000" required placeholder="어떤 점이 좋았거나 불편했는지 편하게 적어 주세요."></textarea>
+          </label>
+          <label class="fb-field"><span class="fb-label">답장 받을 연락처 <span class="hint-inline">(선택)</span></span>
+            <input type="text" id="fb-contact" maxlength="120" placeholder="이메일이나 연락처">
+          </label>
+          <div class="fb-actions">
+            <button type="submit" id="fb-send" class="btn-primary">의견 보내기</button>
+            <span id="fb-msg" class="hint" role="status"></span>
+          </div>
+        </form>
+        <div id="fb-done" class="fb-done" hidden>
+          <b>소중한 의견 감사해요!</b>
+          <span>보내 주신 의견은 데이브릿지를 다듬는 데 쓸게요.</span>
+          <button type="button" id="fb-again" class="btn-outline small">하나 더 보내기</button>
+        </div>
+      </details>
+    </div>
+  </footer>
 
   <script src="/static/app.js"></script>
 </body>

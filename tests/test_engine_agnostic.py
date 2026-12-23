@@ -18,7 +18,7 @@ import engines  # noqa: E402
 from engines import AcpEngine  # noqa: E402
 
 ROOT = pathlib.Path(__file__).parent.parent
-PLATFORM_FILES = ["custom_loader.py", "conversations.py", "todos.py", "dashboard.py", "chat.py",
+PLATFORM_FILES = ["custom_loader.py", "conversations.py", "todos.py", "daybridge.py", "feedback.py", "dashboard.py", "chat.py",
                   "app/static/app.js", "app/static/index.html", "custom/rules.py"]
 
 

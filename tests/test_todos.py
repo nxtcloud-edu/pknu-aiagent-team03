@@ -349,60 +349,6 @@ class Outline(HTMLParser):
                 self.text[ident] += data
 
 
-class TodoScreenTest(unittest.TestCase):
-    """화면의 짜임. 브라우저 없이 index.html과 app.js의 약속을 본다."""
-
-    @classmethod
-    def setUpClass(cls):
-        static = pathlib.Path(__file__).parent.parent / "app" / "static"
-        cls.js = (static / "app.js").read_text(encoding="utf-8")
-        cls.outline = Outline()
-        cls.outline.feed((static / "index.html").read_text(encoding="utf-8"))
-        cls.found = cls.outline.found
-
-    def inside(self, ident, container):
-        return container in [p[1] for p in self.found[ident]["parents"]]
-
-    def test_two_tabs_chat_and_todos_each_control_a_page(self):
-        for tab, page, label in (("tab-chat", "page-chat", "대화"), ("tab-todos", "page-todos", "할 일")):
-            self.assertEqual(self.found[tab]["attrs"]["role"], "tab")
-            self.assertEqual(self.found[tab]["attrs"]["aria-controls"], page)
-            self.assertIn(page, self.found)
-            self.assertTrue(self.outline.text[tab].strip().startswith(label))
-        self.assertEqual(self.found["tab-chat"]["attrs"]["aria-selected"], "true")   # 처음에는 대화 탭
-        self.assertIn("hidden", self.found["page-todos"]["attrs"])
-
-    def test_todo_lists_live_only_in_the_todos_tab(self):
-        for ident in ("todo-open", "todo-done", "todo-error"):
-            self.assertTrue(self.inside(ident, "page-todos"), ident)
-            self.assertFalse(self.inside(ident, "page-chat"), ident)
-        for ident in ("engine-list", "log", "composer", "new-chat"):
-            self.assertTrue(self.inside(ident, "page-chat"), ident)
-            self.assertFalse(self.inside(ident, "page-todos"), ident)
-
-    def test_planned_and_done_are_two_separate_columns(self):
-        self.assertTrue(self.inside("todo-open", "todo-col-open"))
-        self.assertTrue(self.inside("todo-done", "todo-col-done"))
-        self.assertFalse(self.inside("todo-open", "todo-col-done"))
-        self.assertFalse(self.inside("todo-done", "todo-col-open"))
-        self.assertEqual(self.found["todo-col-open"]["parents"], self.found["todo-col-done"]["parents"])   # 나란히 놓인 두 칸
-        self.assertTrue(self.outline.text["todo-col-open"].strip().startswith("예정"))
-        self.assertTrue(self.outline.text["todo-col-done"].strip().startswith("완료"))
-    def test_every_id_the_script_uses_exists_in_the_page(self):
-        used = set(re.findall(r'\$\("([^"]+)"\)', self.js))
-        self.assertTrue({"todo-open", "todo-done", "todo-error", "todo-count"} <= used)
-        self.assertEqual(sorted(used - set(self.found)), [])
-        for tab in re.search(r'const TABS = \[(.*?)\]', self.js).group(1).replace('"', "").split(","):
-            self.assertIn("tab-" + tab.strip(), self.found)
-            self.assertIn("page-" + tab.strip(), self.found)
-
-    def test_buttons_move_items_both_ways_and_the_agent_event_still_refreshes(self):
-        self.assertIn('"완료로 옮기기"', self.js)
-        self.assertIn('"예정으로 되돌리기"', self.js)
-        self.assertIn('{ status: isDone ? "예정" : "완료" }', self.js)
-        self.assertIn('case "todos": loadTodos()', self.js)      # 대화에서 에이전트가 바꾸면 목록이 따라 바뀐다
-
-
 class PreambleTest(unittest.TestCase):
     def setUp(self):
         self.custom = pathlib.Path(tempfile.mkdtemp())

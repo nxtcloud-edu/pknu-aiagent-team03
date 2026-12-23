@@ -50,8 +50,8 @@ class CustomLoaderTest(unittest.TestCase):
     def test_preamble_has_only_business_tool_rules_and_history(self):
         text = custom_loader.preamble(self.custom, [{"role": "user", "text": "앞의 질문"}])
         headings = [line for line in text.splitlines() if line.startswith("## ")]
-        self.assertEqual(headings, ["## 업무", "## 도구를 쓸 때", "## 할 일 목록", "## 지금까지의 대화"])
-        for rule in custom_loader.TOOL_RULES + custom_loader.TODO_RULES:
+        self.assertEqual(headings, ["## 업무", "## 도구를 쓸 때", "## 할 일 목록", "## 데이브릿지 코칭", "## 지금까지의 대화"])
+        for rule in custom_loader.TOOL_RULES + custom_loader.TODO_RULES + custom_loader.DAYBRIDGE_RULES:
             self.assertIn(f"- {rule}", text)
         self.assertLess(text.index("[사용자] 앞의 질문"), text.index(custom_loader.PREAMBLE_END))
         self.assertNotIn("지금까지의 대화", custom_loader.preamble(self.custom))
