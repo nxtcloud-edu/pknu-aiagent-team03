@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>데이브릿지(DayBridge) — 서비스 소개</title>
+<meta name="description" content="오늘의 식사·카페인·기상 시각을 대화로 기록하면, 취침 시각과 저녁 메뉴를 코칭해 주는 수면·컨디션 코치 데이브릿지 소개">
+<link rel="icon" type="image/png" sizes="32x32" href="../app/static/favicon-32.png">
+<link rel="apple-touch-icon" href="../app/static/apple-touch-icon.png">
+<!-- 이 파일 하나로 열리는 소개 페이지입니다. 외부 글꼴·스크립트·라이브러리를 쓰지 않습니다.
+     화면 캡처는 같은 폴더의 캡처/에 있습니다(예시 데이터로 찍은 화면). -->
+<style>
+  :root {
+    --bg: #F6F2E8; --ink: #1D2B3A; --muted: #586A7A; --line: rgba(90, 115, 135, 0.22);
+    --card: rgba(255, 252, 245, 0.9); --teal: #2F7F8C; --teal-soft: #DCEDEE; --coral: #D9785D; --coral-soft: #F8E3DB;
+    --amber: #D8A44A; --night: #0E1640; --night-2: #1B1C4D; --night-ink: #E9EEFF; --night-muted: #A7B2D5;
+    --radius: 20px; --shadow: 0 14px 40px rgba(45, 70, 90, 0.12), 0 1px 2px rgba(45, 70, 90, 0.08);
+    --font: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.65; font-size: 16px;
+         word-break: keep-all; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  img { max-width: 100%; display: block; }
+  a { color: var(--teal); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 88px 0; }
+  h1, h2, h3 { margin: 0; letter-spacing: -0.02em; line-height: 1.3; }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); }
+  h3 { font-size: 19px; }
+  .eyebrow { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: var(--teal); text-transform: uppercase; margin-bottom: 12px; }
+  .lead { color: var(--muted); font-size: 18px; max-width: 46em; margin: 14px 0 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 26px; }
+  .grid { display: grid; gap: 20px; }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .icon { font-size: 30px; line-height: 1; }
+  .card p { margin: 8px 0 0; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+          background: var(--teal-soft); color: var(--teal); white-space: nowrap; }
+  .pill.coral { background: var(--coral-soft); color: #A9472E; }
+
+  /* 맨 위: 하늘이 아침에서 밤으로 넘어가는 그라데이션 위의 큰 제목 */
+  .hero { position: relative; overflow: hidden; padding: 72px 0 96px; color: var(--night-ink);
+          background: linear-gradient(115deg, #FFE7C2 0%, #F8C9A5 18%, #7FA9C9 46%, #2D4C86 70%, var(--night) 100%); }
+  .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                 background-image: radial-gradient(1.4px 1.4px at 72% 18%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 84% 34%, #fff 50%, transparent 52%),
+                                   radial-gradient(1.2px 1.2px at 91% 12%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 63% 9%, #fff 50%, transparent 52%),
+                                   radial-gradient(1.3px 1.3px at 96% 48%, #fff 50%, transparent 52%);
+                 animation: twinkle 6s ease-in-out infinite; }
+  @keyframes twinkle { 50% { opacity: 0.45; } }
+  .hero .wrap { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 16px; margin-bottom: 26px; }
+  .brand img { width: 64px; height: 64px; border-radius: 16px; box-shadow: 0 6px 18px rgba(10, 20, 50, 0.3); }
+  .brand b { font-size: 26px; color: var(--ink); }
+  .brand span { display: block; font-size: 13px; letter-spacing: 0.18em; color: #3B4B5C; font-weight: 700; }
+  .hero h1 { font-size: clamp(34px, 5vw, 56px); color: var(--ink); font-weight: 800; }
+  .hero h1 em { font-style: normal; color: #1F5F6A; }
+  .hero .lead { color: #2E3E4E; }
+  .hero-shot { border-radius: 18px; overflow: hidden; box-shadow: 0 24px 60px rgba(5, 10, 40, 0.45); border: 1px solid rgba(255, 255, 255, 0.4);
+               transform: rotate(1.2deg); }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 14px; font-weight: 700; text-decoration: none;
+         background: var(--ink); color: #fff; }
+  .btn.ghost { background: rgba(255, 255, 255, 0.55); color: var(--ink); border: 1px solid rgba(255, 255, 255, 0.7); }
+
+  /* 문제 */
+  .quote { font-size: 20px; font-weight: 600; margin: 0; }
+  .quote small { display: block; color: var(--muted); font-size: 14px; font-weight: 500; margin-top: 8px; }
+
+  /* 흐름 */
+  .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 36px; counter-reset: step; }
+  .step { position: relative; padding: 22px 20px; }
+  .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+                  background: var(--teal); color: #fff; font-weight: 800; margin-bottom: 12px; }
+  .bubble { margin-top: 12px; padding: 10px 14px; border-radius: 14px; background: var(--teal-soft); font-size: 14px; color: var(--ink); }
+  .bubble.code { font-family: Menlo, Consolas, monospace; font-size: 12.5px; background: #EFE9DA; }
+
+  /* 시각 표 */
+  .times { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 28px; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+  .times th, .times td { padding: 14px 18px; text-align: left; border-bottom: 1px solid var(--line); }
+  .times tr:last-child td { border-bottom: none; }
+  .times th { background: #EFE9DA; font-size: 14px; }
+  .times td b { font-size: 20px; }
+  .times .basis td { background: var(--teal-soft); }
+  .times .warn td { background: var(--coral-soft); }
+  .note { color: var(--muted); font-size: 14px; margin-top: 12px; }
+
+  /* 점수 규칙 */
+  .score { text-align: center; }
+  .score .big { font-size: 40px; font-weight: 800; }
+  .score.low .big { color: var(--coral); }
+  .score.mid .big { color: var(--amber); }
+  .score.high .big { color: var(--teal); }
+
+  /* 화면 둘러보기 */
+  .shots { display: grid; gap: 28px; margin-top: 36px; }
+  .shot { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+  .shot:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+  .shot:nth-child(even) figure { order: 2; }
+  .shot figure { margin: 0; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); background: #fff; }
+  .shot ul { margin: 12px 0 0; padding-left: 20px; color: var(--muted); }
+  .shot li + li { margin-top: 4px; }
+
+  /* 밤 구역: 안전하게 만든 방법 */
+  .night { background: linear-gradient(180deg, var(--night) 0%, var(--night-2) 100%); color: var(--night-ink); position: relative; overflow: hidden; }
+  .night::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.7;
+                   background-image: radial-gradient(1.2px 1.2px at 10% 20%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 30% 70%, #fff 50%, transparent 52%),
+                                     radial-gradient(1.3px 1.3px at 55% 15%, #fff 50%, transparent 52%), radial-gradient(1px 1px at 78% 60%, #fff 50%, transparent 52%),
+                                     radial-gradient(1.2px 1.2px at 92% 25%, #fff 50%, transparent 52%); }
+  .night .wrap { position: relative; }
+  .night .eyebrow { color: #7CCBD3; }
+  .night .lead, .night .card p { color: var(--night-muted); }
+  .night .card { background: rgba(22, 31, 72, 0.7); border-color: rgba(165, 180, 255, 0.18); box-shadow: 0 14px 34px rgba(2, 4, 20, 0.45); }
+  .night .bubble.code { background: rgba(8, 12, 42, 0.6); color: var(--night-ink); }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 36px; }
+  .stat { text-align: center; padding: 22px 12px; }
+  .stat b { display: block; font-size: 36px; font-weight: 800; color: #7CCBD3; }
+  .stat span { color: var(--night-muted); font-size: 14px; }
+
+  /* 실행 방법 */
+  pre { margin: 14px 0 0; padding: 16px 18px; border-radius: 14px; background: #1E2633; color: #E8EEF5; font-size: 14px; overflow-x: auto; }
+  footer { padding: 40px 0 56px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+  @media (max-width: 900px) {
+    .hero .wrap, .g3, .g2, .flow, .shot, .shot:nth-child(even), .stats { grid-template-columns: minmax(0, 1fr); }
+    .shot:nth-child(even) figure { order: 0; }
+    section { padding: 64px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hero::after { animation: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="brand">
+        <img src="../app/static/apple-touch-icon.png" alt="" width="64" height="64">
+        <div><b>데이브릿지</b><span>DAYBRIDGE</span></div>
+      </div>
+      <h1>오늘과 내일을 잇는<br><em>수면·기상 코치</em></h1>
+      <p class="lead">점심에 뭘 먹었는지, 커피를 언제 마셨는지, 내일 몇 시에 일어나는지 편하게 말하면 됩니다. 데이브릿지가 오늘 몇 시에 자야 개운한지, 카페인과 저녁은 언제까지가 좋은지, 저녁 메뉴는 무엇이 좋은지 알려 드립니다.</p>
+      <div class="cta">
+        <a class="btn" href="#flow">어떻게 동작하나요 ↓</a>
+        <a class="btn ghost" href="#run">직접 실행해 보기</a>
+      </div>
+    </div>
+    <div class="hero-shot"><img src="캡처/chat-morning.jpg" alt="데이브릿지 대화 탭: 수면 코치와 대화하며 오늘 플랜이 반영된 모습" loading="eager"></div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap">
+      <span class="eyebrow">왜 만들었나요</span>
+      <h2>잠은 밤이 아니라 낮에 정해집니다</h2>
+      <p class="lead">오후의 커피 한 잔, 늦은 야식, 긴 낮잠이 그날 밤 잠을 흔듭니다. 그런데 내일 7시 반에 일어나려면 커피는 몇 시까지가 괜찮은지 매번 계산하기는 어렵습니다.</p>
+      <div class="grid g3" style="margin-top:36px">
+        <div class="card"><div class="icon">☕</div><h3 style="margin-top:12px">늦은 카페인</h3><p>"오후 4시 커피는 괜찮을까?" 내일 기상 시각에 따라 답이 달라집니다.</p></div>
+        <div class="card"><div class="icon">🍜</div><h3 style="margin-top:12px">무거운 저녁</h3><p>잠들기 직전의 무거운 식사는 아침을 더 피곤하게 만듭니다.</p></div>
+        <div class="card"><div class="icon">🧟</div><h3 style="margin-top:12px">어제의 피로</h3><p>어제 잠이 모자랐다면 오늘은 더 넉넉하게 자야 합니다. 기준이 날마다 달라집니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="flow" style="background:#EFE9DA55">
+    <div class="wrap">
+      <span class="eyebrow">어떻게 동작하나요</span>
+      <h2>말하면, 기록되고, 계산되고, 코칭합니다</h2>
+      <p class="lead">대화는 AI 에이전트가 맡고, 저장과 시간 계산은 앱 서버가 정확하게 합니다. 에이전트가 숫자를 지어내지 않도록 역할을 나눴습니다.</p>
+      <div class="flow">
+        <div class="card step"><h3>편하게 말하기</h3><p>하루를 대화로 알려 줍니다.</p><div class="bubble">"점심에 제육 먹고 2시에 아아 마셨어. 내일 7시 반 기상, 어제는 2점이었어"</div></div>
+        <div class="card step"><h3>약속된 표시</h3><p>에이전트는 파일을 고치지 않고 답에 표시만 적습니다.</p><div class="bubble code">[기록 | 점심=제육볶음 | 카페인=아메리카노 14:00 | 기상=07:30]</div></div>
+        <div class="card step"><h3>서버가 저장·계산</h3><p>앱이 표시를 읽어 API로 저장하고, 시각을 정확하게 계산합니다. 자정을 넘기는 경우도 셉니다.</p></div>
+        <div class="card step"><h3>오늘 플랜</h3><p>취침·카페인·저녁 마감과 저녁 메뉴가 화면에 바로 반영됩니다.</p><div class="bubble">✓ 오늘 플랜에 반영됨</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <span class="eyebrow">계산 규칙</span>
+      <h2>90분 수면 주기에서 거꾸로 계산합니다</h2>
+      <p class="lead">사람은 보통 90분 단위로 깊은 잠과 얕은 잠을 오갑니다. 주기가 끝날 때 깨야 개운해서, 내일 기상 시각에서 잠드는 시간 15분을 더해 거꾸로 셉니다.</p>
+      <table class="times">
+        <thead><tr><th>항목</th><th>규칙</th><th>예: 내일 07:30 기상</th></tr></thead>
+        <tbody>
+          <tr class="basis"><td>🌙 넉넉한 취침</td><td>기상 9시간 15분 전 · 9시간 숙면</td><td><b>22:15</b></td></tr>
+          <tr><td>🛏️ 권장 취침</td><td>기상 7시간 45분 전 · 7시간 30분 숙면</td><td><b>23:45</b></td></tr>
+          <tr class="warn"><td>⏰ 취침 마지노선</td><td>기상 6시간 15분 전 · 최소 6시간 수면</td><td><b>다음날 01:15</b></td></tr>
+          <tr><td>☕ 카페인 마감</td><td>코칭 기준 취침 8시간 전</td><td><b>15:45</b> (기본)</td></tr>
+          <tr><td>🍽️ 저녁 마감</td><td>코칭 기준 취침 3시간 전</td><td><b>20:45</b> (기본)</td></tr>
+        </tbody>
+      </table>
+      <p class="note">어제 상쾌함 점수가 2점이면 넉넉한 취침(22:15)이 코칭 기준이 되고, 카페인 마감은 14:15, 저녁 마감은 19:15로 함께 앞당겨집니다.</p>
+
+      <h3 style="margin-top:56px">상쾌함 점수에 따라 코칭이 달라집니다</h3>
+      <p class="lead" style="font-size:16px">점수는 1점(매우 피곤)부터 5점(아주 개운)까지입니다. 오늘 점수가 아직 없으면 어제 점수를 기준으로 삼아, 대화·카드·추천 메뉴가 서로 같은 말을 합니다.</p>
+      <div class="grid g3" style="margin-top:20px">
+        <div class="card score low"><div class="big">1~2점</div><h3>넉넉하게 쉬어요</h3><p>넉넉한 취침(9시간 숙면)을 권하고, 카페인 마감을 앞당기고, 가벼운 저녁을 추천합니다.</p></div>
+        <div class="card score mid"><div class="big">3점</div><h3>기본 공식대로</h3><p>권장 취침과 기본 마감 시각으로 코칭합니다.</p></div>
+        <div class="card score high"><div class="big">4~5점</div><h3>이 패턴 그대로</h3><p>어제 잘 맞았던 패턴을 이어 가도록 격려합니다.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background:#EFE9DA55">
+    <div class="wrap">
+      <span class="eyebrow">화면 둘러보기</span>
+      <h2>세 개의 탭으로 하루를 봅니다</h2>
+      <div class="shots">
+        <div class="shot">
+          <figure><img src="캡처/plan-morning.jpg" alt="오늘 플랜 탭: 수면 타임라인과 시각 카드 5장, 저녁 추천" loading="lazy"></figure>
+          <div><span class="pill">오늘 플랜</span><h3 style="margin-top:12px">오늘 밤의 계획이 한눈에</h3>
+            <ul><li>카페인 마감 → 저녁 마감 → 목표 취침 → 기상 타임라인</li><li>코칭 기준 카드는 틸 테두리로, 마지노선은 "좀비 모드 주의보"로</li><li>추천 저녁 메뉴와 한 줄 이유, 피할 음식</li><li>수면 체크리스트, 어제와 비교, 내일 기상 목표</li></ul></div>
+        </div>
+        <div class="shot">
+          <figure><img src="캡처/log-night-settings.jpg" alt="기록·패턴 탭(밤 테마): 7일 점수 그래프와 설정 팝오버" loading="lazy"></figure>
+          <div><span class="pill">기록·패턴</span><h3 style="margin-top:12px">내 잠의 규칙을 찾아 줍니다</h3>
+            <ul><li>최근 7일 상쾌함 점수 막대 그래프</li><li>"늦은 카페인이 있던 날은 평균 1.5점 낮았어요" 같은 패턴 요약</li><li>🔥 연속 기록 일수</li><li>설정에서 화면 테마와 AI 엔진(kiro · claude · codex) 연결</li></ul></div>
+        </div>
+        <div class="shot">
+          <figure><img src="캡처/plan-night.jpg" alt="오늘 플랜 탭의 밤 테마" loading="lazy"></figure>
+          <div><span class="pill coral">아침·밤 테마</span><h3 style="margin-top:12px">시간에 맞춰 화면도 쉬어 갑니다</h3>
+            <ul><li>06:00~18:59 햇살과 민트빛 아침 테마, 웃는 해님</li><li>19:00~05:59 별빛과 오로라의 밤 테마, 잠옷 모자 쓴 초승달</li><li>천천히 움직이는 배경, "움직임 줄이기" 설정이면 멈춤</li></ul></div>
+        </div>
+        <div class="shot">
+          <figure><img src="캡처/feedback.jpg" alt="화면 아래의 피드백 보내기 폼" loading="lazy"></figure>
+          <div><span class="pill">피드백</span><h3 style="margin-top:12px">쓰는 사람의 목소리를 모읍니다</h3>
+            <ul><li>유형, 만족도(얼굴 1~5), 내용, 연락처(선택)</li><li>서버 API로 저장하고 "소중한 의견 감사해요!"로 마무리</li></ul></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="night">
+    <div class="wrap">
+      <span class="eyebrow">믿을 수 있게 만든 방법</span>
+      <h2>AI는 말하고, 계산과 저장은 코드가 합니다</h2>
+      <p class="lead">에이전트가 파일을 직접 고치거나 명령을 실행하지 않습니다. 답에 정해진 표시만 적으면 앱이 검사해서 API로 저장합니다. 틀린 표시는 저장하지 않고 이유를 알려 줍니다.</p>
+      <div class="grid g3" style="margin-top:36px">
+        <div class="card"><div class="icon">🔒</div><h3 style="margin-top:12px">엔진 안전 규칙</h3><p>파일 쓰기·명령 실행 없이 동작합니다. 허락 카드가 뜰 일이 없습니다.</p></div>
+        <div class="card"><div class="icon">🔁</div><h3 style="margin-top:12px">엔진을 바꿔도 그대로</h3><p>Kiro, Claude, Codex 어느 엔진이든 같은 규칙과 같은 기록을 씁니다.</p></div>
+        <div class="card"><div class="icon">🧮</div><h3 style="margin-top:12px">숫자는 서버가</h3><p>시각 계산과 패턴 집계는 서버 코드가 하고, 에이전트는 그 값만 전합니다.</p></div>
+      </div>
+      <div class="stats">
+        <div class="card stat"><b>332</b><span>자동 테스트 통과</span></div>
+        <div class="card stat"><b>0</b><span>외부 패키지</span></div>
+        <div class="card stat"><b>3</b><span>연결할 수 있는 AI 엔진</span></div>
+        <div class="card stat"><b>5</b><span>자동 계산하는 시각</span></div>
+      </div>
+      <div class="card" style="margin-top:24px">
+        <h3>구성</h3>
+        <p>Python 표준 라이브러리 서버(<code>dashboard.py</code>) · 계산과 기록(<code>daybridge.py</code>) · 피드백(<code>feedback.py</code>) · 순수 HTML/CSS/JS 화면(<code>app/static/</code>) · ACP(Agent Client Protocol)로 엔진 연결</p>
+        <div class="bubble code" style="margin-top:14px">GET /api/daybridge/records · POST /api/daybridge/records/{날짜} · GET /api/daybridge/calc · GET /api/daybridge/summary · POST /api/feedback</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="run">
+    <div class="wrap">
+      <span class="eyebrow">직접 실행해 보기</span>
+      <h2>Python 하나면 됩니다</h2>
+      <p class="lead">설치할 패키지는 없습니다. Python 3.10 이상과, 대화에 쓸 엔진(Kiro CLI, Claude Code, Codex CLI 가운데 하나)이 필요합니다.</p>
+      <div class="grid g2" style="margin-top:24px">
+        <div class="card"><h3>앱 켜기</h3><pre>python dashboard.py
+# 브라우저에서 http://127.0.0.1:8765</pre><p>Windows에서 <code>python</code>이 안 되면 <code>py dashboard.py</code>를 씁니다.</p></div>
+        <div class="card"><h3>테스트</h3><pre>python -m unittest discover tests</pre><p>실제 엔진을 부르지 않는 가짜 엔진으로 돌아갑니다.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span><b style="color:var(--ink)">데이브릿지 DayBridge</b> · 부경대 AI 에이전트 과정 Team 03</span>
+    <span>화면 캡처는 예시 데이터로 찍었습니다 · 의학적 진단이나 처방을 대신하지 않습니다</span>
+  </div>
+</footer>
+
+</body>
+</html>
